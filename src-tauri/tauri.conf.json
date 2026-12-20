@@ -1,0 +1,57 @@
+{
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "beforeBuildCommand": "npm run build",
+    "devPath": "http://localhost:3000",
+    "distDir": "../dist"
+  },
+  "package": {
+    "productName": "APORIA — Crônicas de Aenara",
+    "version": "6.2.0"
+  },
+  "tauri": {
+    "allowlist": {
+      "all": false,
+      "window": {
+        "all": false,
+        "setFullscreen": true,
+        "maximize": true,
+        "unmaximize": true,
+        "minimize": true
+      }
+    },
+    "bundle": {
+      "active": true,
+      "targets": [
+        "msi",
+        "nsis"
+      ],
+      "identifier": "com.widaranea.aenara",
+      "icon": [
+        "icons/icon.ico",
+        "icons/icon.png"
+      ],
+      "windows": {
+        "webviewInstallMode": {
+          "type": "downloadBootstrapper"
+        }
+      }
+    },
+    "security": {
+      "csp": null
+    },
+    "windows": [
+      {
+        "title": "APORIA — Crônicas de Aenara",
+        "width": 1536,
+        "height": 864,
+        "minWidth": 1280,
+        "minHeight": 720,
+        "resizable": true,
+        "fullscreen": false,
+        "center": true,
+        "decorations": true
+      }
+    ]
+  }
+}

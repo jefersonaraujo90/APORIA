@@ -1,0 +1,2074 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WID (AENARA) — Engine 3D WASD, Interface Gótica & Enciclopédia Canônica v4.0</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js WebGL -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- Tipografia Oficial: Cinzel Decorative, Cinzel, Cormorant Garamond, Inter, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@500;600;700;800&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            lux: {
+              bg: '#05080c',
+              obsidian: '#091118',
+              panel: '#0d151f',
+              panelAlt: '#131d2a',
+              slate: '#2b3744',
+              gold: '#CEA17A',
+              goldBright: '#E8C69E',
+              crimson: '#5D020A',
+              velvet: '#680E2C',
+              parchment: '#DBD0C0',
+              parchmentDark: '#C5B6A2',
+              ink: '#1A1E22',
+              ad: '#f97316',
+              ap: '#a855f7',
+              trueDmg: '#f8fafc'
+            }
+          },
+          fontFamily: {
+            dmc: ['"Cinzel Decorative"', 'Cinzel', 'serif'],
+            gothic: ['Cinzel', 'serif'],
+            book: ['"Cormorant Garamond"', 'serif'],
+            sans: ['Inter', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace']
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Proporção PC Desktop 16:9 (1536x864 lógico para 1920x1080 @ 125%) */
+    body {
+      background-color: #05080c;
+      color: #DBD0C0;
+      font-family: 'Inter', sans-serif;
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      user-select: none;
+    }
+
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #070a0f; }
+    ::-webkit-scrollbar-thumb { background: #2b3744; }
+    ::-webkit-scrollbar-thumb:hover { background: #CEA17A; }
+
+    .ui-capitals {
+      font-family: 'Cinzel', serif;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+    .dmc-title {
+      font-family: 'Cinzel Decorative', serif;
+      letter-spacing: 0.08em;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.95);
+    }
+
+    /* Moldura Gótica Sóbria (Anti-Mobile: cantos retos/chanfrados e linha interna de 1px) */
+    .ornate-panel {
+      background: linear-gradient(165deg, rgba(14, 22, 32, 0.97) 0%, rgba(8, 13, 19, 0.99) 100%);
+      border: 1px solid #2b3744;
+      position: relative;
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.85), inset 0 0 18px rgba(0, 0, 0, 0.8);
+    }
+    .ornate-panel::before {
+      content: '';
+      position: absolute;
+      inset: 2px;
+      border: 1px solid rgba(206, 161, 122, 0.14);
+      pointer-events: none;
+    }
+
+    /* Psicologia de Hover Subconsciente: Sem inchar/pular; apenas acende a borda interna em Ouro Velho (150ms) */
+    .nav-tab-btn {
+      border-bottom: 2px solid transparent;
+      transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease;
+    }
+    .nav-tab-btn:hover {
+      color: #E8C69E;
+      border-bottom-color: rgba(206, 161, 122, 0.45);
+      background-color: rgba(206, 161, 122, 0.05);
+    }
+    .nav-tab-btn.active {
+      color: #E8C69E;
+      border-bottom-color: #CEA17A;
+      background-color: rgba(206, 161, 122, 0.1);
+    }
+
+    .list-item-gothic {
+      border: 1px solid #232d38;
+      background: rgba(7, 11, 16, 0.75);
+      transition: border-color 150ms ease, background-color 150ms ease;
+    }
+    .list-item-gothic:hover, .list-item-gothic.active {
+      border-color: #CEA17A;
+      background: rgba(93, 2, 10, 0.28);
+    }
+
+    /* Barras de Progresso Góticas com Pontas de Lança (Ref: Imagem 10) */
+    .gothic-bar {
+      position: relative;
+      height: 10px;
+      background: #05070b;
+      border: 1px solid #455464;
+      clip-path: polygon(5px 0%, calc(100% - 5px) 0%, 100% 50%, calc(100% - 5px) 100%, 5px 100%, 0% 50%);
+      padding: 1px;
+    }
+    .gothic-bar-fill {
+      height: 100%;
+      clip-path: polygon(4px 0%, calc(100% - 4px) 0%, 100% 50%, calc(100% - 4px) 100%, 4px 100%, 0% 50%);
+      transition: width 0.3s ease;
+    }
+
+    /* Botão Chanfrado de PC */
+    .gothic-action-btn {
+      background: linear-gradient(90deg, #101722 0%, #1c2738 50%, #101722 100%);
+      border: 1px solid #CEA17A;
+      clip-path: polygon(7px 0%, calc(100% - 7px) 0%, 100% 50%, calc(100% - 7px) 100%, 7px 100%, 0% 50%);
+      transition: border-color 150ms ease, background 150ms ease;
+    }
+    .gothic-action-btn:hover {
+      background: linear-gradient(90deg, #420409 0%, #6e0b14 50%, #420409 100%);
+      border-color: #E8C69E;
+    }
+
+    /* Pergaminho do Livro Digital (Paleta #09 Luxury Ivory) */
+    .parchment-page {
+      background: linear-gradient(135deg, #DBD0C0 0%, #C6B7A3 100%);
+      color: #1A1E22;
+      border: 2px solid #5D020A;
+      box-shadow: inset 0 0 40px rgba(93, 2, 10, 0.16), 0 10px 30px rgba(0,0,0,0.85);
+    }
+
+    /* Transição Minimalista e Fluida entre Abas */
+    .view-transition {
+      animation: fadeView 180ms ease-out;
+    }
+    @keyframes fadeView {
+      from { opacity: 0; transform: translateY(3px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="flex flex-col">
+
+  <!-- TOOLTIP FLUTUANTE GLOBAL (ANTI-POLUIÇÃO DE TELA • SEGURE SHIFT P/ EQUAÇÃO COMPLETA) -->
+  <div id="global-tooltip" class="hidden fixed z-50 w-80 ornate-panel p-3 pointer-events-none text-xs shadow-2xl border-lux-gold">
+    <div class="flex justify-between items-center border-b border-lux-slate pb-1 mb-1.5">
+      <strong id="tt-title" class="font-gothic text-lux-goldBright uppercase">Título</strong>
+      <span id="tt-tag" class="font-mono text-[10px] px-1.5 py-0.5 bg-lux-crimson text-white">Tier</span>
+    </div>
+    <div id="tt-body" class="text-gray-200 leading-relaxed"></div>
+    <div id="tt-math" class="mt-2 pt-1.5 border-t border-lux-slate/70 font-mono text-[10px] text-sky-300"></div>
+  </div>
+
+  <!-- CONTAINER MESTRE 16:9 -->
+  <div id="app-root" class="w-full h-full max-w-[1640px] mx-auto flex flex-col p-2 gap-2">
+
+    <!-- =================================================================== -->
+    <!-- BARRA SUPERIOR: ORDEM PSICOLÓGICA DAS 8 ABAS (ZERO EMOJIS • 100% SVG) -->
+    <!-- =================================================================== -->
+    <header class="ornate-panel px-3 py-1.5 flex items-center justify-between gap-2 shrink-0 z-30">
+      
+      <!-- Identidade do Projeto -->
+      <div class="flex items-center gap-2.5 pr-3 border-r border-lux-slate">
+        <div class="w-8 h-8 bg-gradient-to-b from-lux-crimson to-black border border-lux-gold flex items-center justify-center dmc-title text-lux-goldBright text-sm font-black">
+          W
+        </div>
+        <div>
+          <span class="dmc-title text-xs font-bold text-lux-goldBright block leading-none">PROJETO WID</span>
+          <span class="font-mono text-[9px] text-gray-400">AENARA • ENGINE v4.0</span>
+        </div>
+      </div>
+
+      <!-- Menu Principal na Ordem Psicológica (Mesmo tamanho e sobriedade p/ todas as abas!) -->
+      <nav class="flex items-center gap-0.5">
+        <button onclick="openTab('GAME')" id="tab-GAME" class="nav-tab-btn active px-2.5 py-1.5 text-[11px] ui-capitals font-bold flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 stroke-current" fill="none" viewBox="0 0 24 24" stroke-width="1.8"><path d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2"/></svg>
+          <span>Gameplay 3D</span>
+        </button>
+        <button onclick="openTab('CHAR')" id="tab-CHAR" class="nav-tab-btn px-2.5 py-1.5 text-[11px] ui-capitals font-bold text-gray-400 flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 stroke-current" fill="none" viewBox="0 0 24 24" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M5 20c0-3.8 3.1-7 7-7s7 3.2 7 7"/></svg>
+          <span>Personagens</span>
+        </button>
+        <button onclick="openTab('INV')" id="tab-INV" class="nav-tab-btn px-2.5 py-1.5 text-[11px] ui-capitals font-bold text-gray-400 flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 stroke-current" fill="none" viewBox="0 0 24 24" stroke-width="1.8"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4zM3 6h18M16 10a4 4 0 01-8 0"/></svg>
+          <span>Inventário</span>
+        </button>
+        <button onclick="openTab('ENE')" id="tab-ENE" class="nav-tab-btn px-2.5 py-1.5 text-[11px] ui-capitals font-bold text-gray-400 flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 stroke-current" fill="none" viewBox="0 0 24 24" stroke-width="1.8"><polygon points="12 2 15 9 22 9 16 14 18 21 12 17 6 21 8 14 2 9 9 9"/></svg>
+          <span>ENE & Dança</span>
+        </button>
+        <button onclick="openTab('FORGE')" id="tab-FORGE" class="nav-tab-btn px-2.5 py-1.5 text-[11px] ui-capitals font-bold text-gray-400 flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 stroke-current" fill="none" viewBox="0 0 24 24" stroke-width="1.8"><path d="M12 2v6m0 8v6M4.93 4.93l4.24 4.24m5.66 5.66l4.24 4.24M2 12h6m8 0h6"/></svg>
+          <span>Munição</span>
+        </button>
+        <button onclick="openTab('MAP')" id="tab-MAP" class="nav-tab-btn px-2.5 py-1.5 text-[11px] ui-capitals font-bold text-gray-400 flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 stroke-current" fill="none" viewBox="0 0 24 24" stroke-width="1.8"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+          <span>Mapa</span>
+        </button>
+        <button onclick="openTab('SHOP')" id="tab-SHOP" class="nav-tab-btn px-2.5 py-1.5 text-[11px] ui-capitals font-bold text-gray-400 flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 stroke-current" fill="none" viewBox="0 0 24 24" stroke-width="1.8"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
+          <span>Mercador</span>
+        </button>
+        <button onclick="openTab('BOOK')" id="tab-BOOK" class="nav-tab-btn px-2.5 py-1.5 text-[11px] ui-capitals font-bold text-gray-400 flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 stroke-current" fill="none" viewBox="0 0 24 24" stroke-width="1.8"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
+          <span>Livro Digital (Crônica)</span>
+        </button>
+      </nav>
+
+      <!-- Seletor Rápido do Personagem Ativo & Ouro -->
+      <div class="flex items-center gap-2 bg-black/70 border border-lux-slate px-2.5 py-1">
+        <span class="font-mono text-[10px] text-lux-gold uppercase">Ativo:</span>
+        <select id="quick-char-select" onchange="switchActiveCharacter(this.value)" class="bg-lux-obsidian border border-lux-slate text-xs font-gothic text-white px-2 py-0.5 focus:outline-none focus:border-lux-gold">
+          <!-- Populado via JS com todos os personagens -->
+        </select>
+        <span id="top-gold-display" class="font-mono text-xs text-lux-goldBright font-bold pl-2 border-l border-lux-slate">540 Ouro</span>
+      </div>
+
+    </header>
+
+    <!-- =================================================================== -->
+    <!-- ÁREA PRINCIPAL DAS 8 TELAS                                          -->
+    <!-- =================================================================== -->
+    <main class="flex-1 min-h-0 relative">
+
+      <!-- ================================================================= -->
+      <!-- 1. TELA GAMEPLAY 3D (LOCOMOÇÃO WASD, SHADERS DE CÉU, PAUSA & LOG) -->
+      <!-- ================================================================= -->
+      <section id="view-GAME" class="w-full h-full grid grid-cols-12 gap-2 view-transition">
+        
+        <!-- Esquerda (3 Cols): Unit Frame do Personagem + Laboratório Empírico de Dano -->
+        <aside class="col-span-3 ornate-panel p-3 flex flex-col justify-between">
+          
+          <!-- UNIT FRAME DO JOGADOR (Sem Emojis • Vetor Puro + Espaço p/ Arte Autoral) -->
+          <div class="space-y-2.5">
+            <div class="flex items-center gap-2.5 border-b border-lux-slate pb-2">
+              <div class="w-12 h-12 bg-gradient-to-b from-lux-crimson to-black border border-lux-gold flex flex-col items-center justify-center shrink-0 relative">
+                <svg class="w-6 h-6 stroke-lux-goldBright" fill="none" viewBox="0 0 24 24" stroke-width="1.6"><path d="M12 2L15 8l6 1-4.5 4.5 1 6.5-5.5-3-5.5 3 1-6.5L3 9l6-1z"/></svg>
+                <span class="text-[8px] font-mono text-gray-400">ARTE 1</span>
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <h2 id="uf-name" class="dmc-title text-sm font-bold text-white truncate">SAMIRA</h2>
+                  <span id="uf-tier" class="font-mono text-[10px] px-1.5 bg-lux-crimson border border-lux-gold text-lux-goldBright font-bold">Classe A</span>
+                </div>
+                <span id="uf-role" class="font-mono text-[10px] text-lux-gold block truncate">Lutadora AD • Média Distância</span>
+                <span id="uf-diff" class="font-mono text-[9px] text-gray-400 block">Dificuldade: 6.5 / 10</span>
+              </div>
+            </div>
+
+            <!-- Barras Vitais Góticas Pontiagudas -->
+            <div class="space-y-1.5 bg-black/50 p-2 border border-lux-slate/70">
+              <div>
+                <div class="flex justify-between font-mono text-[10px] mb-0.5">
+                  <span class="text-rose-400 font-bold">VITALIDADE (HP)</span>
+                  <span id="uf-hp-txt" class="text-white">320 / 320</span>
+                </div>
+                <div class="gothic-bar"><div id="uf-hp-bar" class="gothic-bar-fill bg-gradient-to-r from-lux-crimson to-rose-500" style="width:100%"></div></div>
+              </div>
+              <div>
+                <div class="flex justify-between font-mono text-[10px] mb-0.5">
+                  <span class="text-amber-400 font-bold">FÔLEGO (EST)</span>
+                  <span id="uf-stm-txt" class="text-amber-200">100 / 100</span>
+                </div>
+                <div class="gothic-bar"><div id="uf-stm-bar" class="gothic-bar-fill bg-gradient-to-r from-amber-700 to-yellow-400" style="width:100%"></div></div>
+              </div>
+              <div>
+                <div class="flex justify-between font-mono text-[10px] mb-0.5">
+                  <span class="text-sky-400 font-bold">ENERGIA ESPIRITUAL (ENE)</span>
+                  <span id="uf-ene-txt" class="text-sky-200">150 / 150</span>
+                </div>
+                <div class="gothic-bar"><div id="uf-ene-bar" class="gothic-bar-fill bg-gradient-to-r from-sky-800 to-cyan-300" style="width:100%"></div></div>
+              </div>
+            </div>
+
+            <!-- Região Atual da ENE no Corpo & Stacks -->
+            <div class="bg-black/60 border border-lux-slate p-2 font-mono text-[11px] space-y-1">
+              <div class="flex justify-between">
+                <span class="text-gray-400">Foco de ENE:</span>
+                <strong id="uf-ene-zone" class="text-sky-300">OLHOS (Pupila Interior)</strong>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-gray-400">Stacks de Impacto:</span>
+                <strong id="uf-stacks" class="text-emerald-400">0 Cargas (+0%)</strong>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-gray-400">Posição 3D (WASD):</span>
+                <strong id="uf-coords" class="text-lux-goldBright">X: 0.0 | Z: 2.5</strong>
+              </div>
+            </div>
+
+            <!-- LABORATÓRIO EMPÍRICO DE COMBATE (AD / AP / DANO VERDADEIRO) -->
+            <div class="bg-lux-panelAlt/80 border border-lux-slate p-2.5 space-y-2">
+              <div class="flex justify-between items-center border-b border-lux-slate pb-1">
+                <span class="font-gothic text-[10px] font-bold text-lux-goldBright uppercase">Lab Empírico (Teste de Build)</span>
+                <span class="font-mono text-[9px] text-gray-400">Alvo Dummy</span>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5 font-mono text-[10px]">
+                <div>
+                  <label class="text-gray-400 block">Armadura Alvo:</label>
+                  <input type="number" id="dummy-armor" value="80" min="0" max="500" class="w-full bg-black border border-lux-slate px-1.5 py-0.5 text-amber-300" />
+                </div>
+                <div>
+                  <label class="text-gray-400 block">Def. Espiritual:</label>
+                  <input type="number" id="dummy-mres" value="60" min="0" max="500" class="w-full bg-black border border-lux-slate px-1.5 py-0.5 text-purple-300" />
+                </div>
+              </div>
+              <div class="grid grid-cols-3 gap-1 pt-1">
+                <button onclick="testEmpiricalHit('AD')" class="py-1 bg-orange-950/70 border border-orange-500/60 text-orange-300 font-mono text-[10px] hover:bg-orange-900">Golpe AD</button>
+                <button onclick="testEmpiricalHit('AP')" class="py-1 bg-purple-950/70 border border-purple-500/60 text-purple-300 font-mono text-[10px] hover:bg-purple-900">Golpe AP</button>
+                <button onclick="testEmpiricalHit('TRUE')" class="py-1 bg-slate-800 border border-white/60 text-white font-mono text-[10px] hover:bg-slate-700">Dano Real</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- LOG EMPÍRICO DE COMBATE (Mostra Dano Causado, Mitigado e Efeitos Ativados) -->
+          <div class="border-t border-lux-slate pt-2">
+            <span class="font-mono text-[10px] uppercase text-lux-gold block mb-1">Registro Empírico de Combate:</span>
+            <div id="empirical-combat-log" class="h-28 bg-black/80 border border-lux-slate/70 p-2 font-mono text-[10px] space-y-1 overflow-y-auto">
+              <div class="text-gray-400">[SISTEMA]: Use W, A, S, D para mover o personagem no palco 3D. Pressione ESC para o Menu de Pausa.</div>
+            </div>
+          </div>
+
+        </aside>
+
+        <!-- Direita (9 Cols): Palco 3D Alta Nitidez + Controles de Clima/Céu + Micro-Espaçamento -->
+        <div class="col-span-9 flex flex-col gap-2 min-h-0">
+          
+          <div class="relative flex-1 bg-black ornate-panel overflow-hidden">
+            <!-- Canvas WebGL Three.js Alta Definição -->
+            <div id="webgl-stage" class="w-full h-full"></div>
+
+            <!-- MENU DE PAUSA (SÓ ATIVA DURANTE A GAMEPLAY COM TECLA ESC OU BOTÃO!) -->
+            <div id="gameplay-pause-overlay" class="hidden absolute inset-0 bg-black/85 backdrop-blur-sm z-40 flex flex-col items-center justify-center">
+              <div class="ornate-panel p-6 w-96 text-center space-y-4 border-lux-gold">
+                <h2 class="dmc-title text-2xl font-bold text-lux-goldBright">JOGO PAUSADO</h2>
+                <p class="font-mono text-xs text-gray-400">Simulação 3D de Aenara suspensa temporariamente</p>
+                <div class="space-y-2 font-gothic text-xs">
+                  <button onclick="toggleGameplayPause()" class="w-full py-2 gothic-action-btn text-white font-bold">RETORNAR À GAMEPLAY [ESC]</button>
+                  <button onclick="toggleGameplayPause(); openTab('BOOK');" class="w-full py-2 list-item-gothic text-lux-parchment">ABRIR LIVRO DIGITAL (CRÔNICA)</button>
+                  <button onclick="toggleGameplayPause(); openTab('MAP');" class="w-full py-2 list-item-gothic text-lux-parchment">CONSULTAR MAPA DE AENARA</button>
+                  <button onclick="reset3DPosition()" class="w-full py-2 list-item-gothic text-rose-300">REPOSICIONAR MANEQUIM NO CENTRO</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- UNIT FRAME DO ALVO / BOSS NO TOPO (Estilo Destiny 2 • Sem Minimapa na Tela!) -->
+            <div class="absolute top-3 left-1/2 -translate-x-1/2 w-[500px] z-20 pointer-events-none">
+              <div class="flex justify-between items-center text-[11px] font-gothic tracking-wider text-lux-parchment mb-1">
+                <span class="flex items-center gap-1.5">
+                  <span class="w-3.5 h-3.5 bg-lux-crimson border border-lux-gold rotate-45 inline-block"></span>
+                  <strong id="target-unit-name" class="text-amber-200">ENTIDADE ARCAICA / ALVO DE TREINO</strong>
+                </span>
+                <span id="target-unit-dist" class="font-mono text-xs text-lux-goldBright">Distância: 2.5m</span>
+              </div>
+              <div class="w-full h-3 bg-black/90 border border-lux-gold/70 p-0.5 relative">
+                <div id="target-unit-hp" class="h-full bg-gradient-to-r from-lux-crimson via-red-600 to-amber-500 transition-all duration-300" style="width: 100%"></div>
+                <div class="absolute inset-0 grid grid-cols-4 pointer-events-none">
+                  <div class="border-r border-black/80"></div><div class="border-r border-black/80"></div><div class="border-r border-black/80"></div><div></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Barra Superior Esquerda: Seletor de Clima / Céu / Shaders (Elysium, Aurora, Eclipse, Sunacra) -->
+            <div class="absolute top-3 left-3 flex flex-col gap-1 z-20 font-mono text-[10px]">
+              <div class="bg-black/80 border border-lux-slate px-2 py-1 text-lux-gold">ATMOSFERA & CÉU (SHADERS):</div>
+              <div class="flex gap-1">
+                <button onclick="setWorldWeather('aurora')" id="wbtn-aurora" class="px-2 py-1 bg-lux-crimson border border-lux-gold text-white font-bold">Norte (Aurora)</button>
+                <button onclick="setWorldWeather('sunny')" id="wbtn-sunny" class="px-2 py-1 bg-black/80 border border-lux-slate text-gray-300">Dia (Campos)</button>
+                <button onclick="setWorldWeather('eclipse')" id="wbtn-eclipse" class="px-2 py-1 bg-black/80 border border-lux-slate text-rose-300">Eclipse (Sangue)</button>
+                <button onclick="setWorldWeather('sunacra')" id="wbtn-sunacra" class="px-2 py-1 bg-black/80 border border-lux-slate text-cyan-300">Gelo Vibrante</button>
+              </div>
+            </div>
+
+            <!-- Barra Superior Direita: Os 3 Ângulos de Câmera + Botão Pausa -->
+            <div class="absolute top-3 right-3 flex gap-1 z-20 font-mono text-[10px]">
+              <button onclick="set3DCamera('exploration')" id="cam-exploration" class="px-2 py-1 bg-black/80 border border-lux-slate text-gray-300">Câm 1: Exploração</button>
+              <button onclick="set3DCamera('perspective3p')" id="cam-perspective3p" class="px-2 py-1 bg-lux-gold text-black font-bold">Câm 2: 3-Pontos</button>
+              <button onclick="set3DCamera('duel')" id="cam-duel" class="px-2 py-1 bg-black/80 border border-lux-slate text-gray-300">Câm 3: Duelo</button>
+              <button onclick="toggleGameplayPause()" class="px-2.5 py-1 bg-lux-crimson border border-lux-gold text-white font-bold ml-1">PAUSA [ESC]</button>
+            </div>
+
+            <!-- MODAL DE REAÇÃO DE MICRO-ESPAÇAMENTO (DESLIZE DE LÂMINA) -->
+            <div id="clash-modal-v4" class="hidden absolute bottom-12 left-4 right-4 ornate-panel p-3 z-30 border-2 border-lux-gold">
+              <div class="flex justify-between items-center mb-1.5">
+                <span id="clash-v4-title" class="font-gothic text-xs font-bold text-amber-300">
+                  ATRITO DE LÂMINAS: O INIMIGO DESLIZOU SUA ARMA PARA A ESQUERDA E CONTRA-ATACA!
+                </span>
+                <span id="clash-v4-meta" class="font-mono text-[11px] px-2 py-0.5 bg-lux-crimson text-white">
+                  Alcance Dele: 2.3m | Janela: 0.60s
+                </span>
+              </div>
+              <div class="grid grid-cols-3 gap-2">
+                <button onclick="resolveClashV4('micro_step')" class="gothic-action-btn p-2 text-left">
+                  <div class="font-mono text-xs font-bold text-emerald-300">1. Micro-Passo p/ Trás [S]</div>
+                  <div class="text-[10px] text-gray-300">Sai do raio de 2.3m; faz o golpe cortar o vento (+1 Stack)</div>
+                </button>
+                <button onclick="resolveClashV4('interrupt')" class="gothic-action-btn p-2 text-left">
+                  <div class="font-mono text-xs font-bold text-amber-300">2. Cortar o Tempo (Interromper)</div>
+                  <div class="text-[10px] text-gray-300">Golpeia antes de 0.60s com velocidade superior</div>
+                </button>
+                <button onclick="resolveClashV4('parry')" class="gothic-action-btn p-2 text-left">
+                  <div class="font-mono text-xs font-bold text-sky-300">3. Desvio de Eixo (Parry)</div>
+                  <div class="text-[10px] text-gray-300">Gira o pulso no ângulo oposto e abre a guarda</div>
+                </button>
+              </div>
+            </div>
+
+            <!-- Barra Inferior do Palco 3D: Instruções WASD + Ações de Combate -->
+            <div class="absolute bottom-2 left-3 right-3 flex items-center justify-between z-20">
+              <div class="bg-black/85 border border-lux-slate px-3 py-1 font-mono text-[11px] text-gray-300 flex items-center gap-3">
+                <span><strong class="text-lux-goldBright">[W, A, S, D]</strong> Mover Manequim 3D</span>
+                <span><strong class="text-lux-goldBright">[ESPAÇO]</strong> Passo Fantasma (Dash)</span>
+                <span><strong class="text-lux-goldBright">[ESC]</strong> Pausar</span>
+              </div>
+              <div class="flex gap-2">
+                <button onclick="startBladeClashV4()" class="gothic-action-btn px-4 py-1.5 font-gothic text-xs font-bold text-lux-goldBright">
+                  CRUZAR LÂMINAS (TESTAR MICRO-ESPAÇAMENTO)
+                </button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- 2. TELA DE PERSONAGENS, CLASSES (LOL/PALADINS/DMC) & OS 2 CARTAZES -->
+      <!-- ================================================================= -->
+      <section id="view-CHAR" class="hidden w-full h-full grid grid-cols-12 gap-2 view-transition">
+        
+        <!-- Lista Completa do Elenco (3 Cols) -->
+        <aside class="col-span-3 ornate-panel p-3 flex flex-col min-h-0">
+          <div class="border-b border-lux-slate pb-2 mb-2">
+            <h3 class="ui-capitals text-xs font-bold text-lux-goldBright">Elenco de Aenara (18)</h3>
+            <span class="font-mono text-[10px] text-gray-400">Principais, Família Brando & Adaptados</span>
+          </div>
+          <div id="roster-list-box" class="space-y-1.5 overflow-y-auto pr-1 flex-1">
+            <!-- Gerado via JS -->
+          </div>
+        </aside>
+
+        <!-- Ficha Central + Alternador de Fase/Livro e dos 2 Cartazes (9 Cols) -->
+        <div class="col-span-9 ornate-panel p-4 flex flex-col justify-between overflow-y-auto">
+          <div id="char-detail-container" class="space-y-4">
+            <!-- Preenchido via JS -->
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- 3. TELA DE INVENTÁRIO (SUB-JANELAS: BOLSA/PAPERDOLL, ARMAS & RUNAS) -->
+      <!-- ================================================================= -->
+      <section id="view-INV" class="hidden w-full h-full grid grid-cols-12 gap-2 view-transition">
+        
+        <!-- Esquerda (5 Cols): Sub-abas Bolsa (Paperdoll Anatômico) vs Runas vs Arsenal -->
+        <div class="col-span-5 ornate-panel p-3 flex flex-col min-h-0">
+          <div class="grid grid-cols-3 gap-1 border-b border-lux-slate pb-2 mb-2.5 font-gothic text-[11px]">
+            <button onclick="setInvSubTab('BAG')" id="invsub-BAG" class="py-1.5 bg-lux-crimson border border-lux-gold text-white font-bold">1. Bolsa & Corpo</button>
+            <button onclick="setInvSubTab('WEAPONS')" id="invsub-WEAPONS" class="py-1.5 bg-black/60 border border-lux-slate text-gray-300">2. Armas & Correntes</button>
+            <button onclick="setInvSubTab('RUNES')" id="invsub-RUNES" class="py-1.5 bg-black/60 border border-lux-slate text-gray-300">3. Runas / Verbos</button>
+          </div>
+          <div id="inv-left-content" class="flex-1 overflow-y-auto pr-1">
+            <!-- Gerado via JS -->
+          </div>
+        </div>
+
+        <!-- Direita (7 Cols): Inspetor com Radar Hexagonal, Barras por Pontos e Valores Fixos -->
+        <div id="inv-right-inspector" class="col-span-7 ornate-panel p-4 overflow-y-auto">
+          <!-- Gerado via JS -->
+        </div>
+
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- 4. TELA DE ENERGIA ESPIRITUAL (ENE), A DANÇA & KITS PROFUNDOS     -->
+      <!-- ================================================================= -->
+      <section id="view-ENE" class="hidden w-full h-full grid grid-cols-12 gap-2 view-transition">
+        
+        <!-- Esquerda (5 Cols): Mecânica de Deslocamento Anatômico de ENE & A Dança -->
+        <div class="col-span-5 ornate-panel p-4 flex flex-col justify-between overflow-y-auto">
+          <div class="space-y-3">
+            <div class="border-b border-lux-slate pb-2">
+              <h3 class="dmc-title text-sm font-bold text-lux-goldBright">FLUXO ANATÔMICO DE ENE & A DANÇA</h3>
+              <p class="text-[11px] text-gray-400 mt-0.5">Mova o acúmulo de Energia Espiritual pelo corpo e escreva na linha do tempo do cosmos.</p>
+            </div>
+
+            <!-- Seletor de Região Corporal da ENE -->
+            <div class="bg-black/50 border border-lux-slate p-3 space-y-2">
+              <span class="font-mono text-[10px] uppercase text-lux-gold block">1. Concentrar ENE na Região do Corpo:</span>
+              <div class="grid grid-cols-2 gap-2 font-mono text-xs">
+                <button onclick="shiftBodyENE('OLHOS')" id="enebtn-OLHOS" class="p-2 list-item-gothic active text-left">
+                  <strong class="text-sky-300 block">OLHOS (Visão Interior)</strong>
+                  <span class="text-[10px] text-gray-400">Olhos ganham o formato real do espírito interior</span>
+                </button>
+                <button onclick="shiftBodyENE('PERNAS')" id="enebtn-PERNAS" class="p-2 list-item-gothic text-left">
+                  <strong class="text-emerald-300 block">PERNAS (A Dança)</strong>
+                  <span class="text-[10px] text-gray-400">Habilita passos e adjetivos de escrita no chão</span>
+                </button>
+                <button onclick="shiftBodyENE('MAOS')" id="enebtn-MAOS" class="p-2 list-item-gothic text-left">
+                  <strong class="text-amber-300 block">MÃOS (Traço Futhark)</strong>
+                  <span class="text-[10px] text-gray-400">Ruptura angular agressiva e quebra de guarda</span>
+                </button>
+                <button onclick="shiftBodyENE('MARCA')" id="enebtn-MARCA" class="p-2 list-item-gothic text-left">
+                  <strong class="text-purple-300 block">TATUAGEM / MARCA</strong>
+                  <span class="text-[10px] text-gray-400">Ativa memória implícita do poder despertado</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Construtor de Frase da Dança (Pose Inicial + Passo/Adjetivo + Ponto Final) -->
+            <div class="bg-black/50 border border-lux-slate p-3 space-y-2">
+              <span class="font-mono text-[10px] uppercase text-lux-gold block">2. Escrita Corporal ("A Dança" no Cosmos):</span>
+              <div class="grid grid-cols-3 gap-1.5 font-mono text-[11px]">
+                <button onclick="addDanceStep('Pose Inicial (Abertura)')" class="p-1.5 list-item-gothic text-amber-200">1º Pose Inicial</button>
+                <button onclick="addDanceStep('Arrastar Leve + Subir Perna (Polvo do Pacífico)')" class="p-1.5 list-item-gothic text-sky-200">2º Passo Suave</button>
+                <button onclick="addDanceStep('Arrastar Firme Duplo (Polvo do Atlântico)')" class="p-1.5 list-item-gothic text-rose-200">2º Passo Pesado</button>
+              </div>
+              <button onclick="finishDanceSentence()" class="w-full py-1.5 gothic-action-btn font-gothic text-xs font-bold text-lux-goldBright">
+                3º EXECUTAR FINALIZAÇÃO (PONTO FINAL OBRIGATÓRIO)
+              </button>
+              <div id="dance-sentence-box" class="p-2 bg-black border border-lux-slate font-mono text-[11px] text-gray-300">
+                Frase no Cosmos: [Aguardando Pose Inicial...]
+              </div>
+            </div>
+          </div>
+
+          <div class="p-2.5 bg-lux-crimson/20 border border-lux-crimson text-[11px] text-gray-300 font-mono">
+            Regra dos 72 Poderes: Humanos suportam no máximo 1/4 de um poder de Ganki (Exceção: Marx, via persuasão contratual no Sanctus Espiritual).
+          </div>
+        </div>
+
+        <!-- Direita (7 Cols): Kit Completo Estilo LoL (Darius/Senna/Fiora) com Dupla Camada -->
+        <div class="col-span-7 ornate-panel p-4 flex flex-col justify-between overflow-y-auto">
+          <div>
+            <div class="flex justify-between items-center border-b border-lux-slate pb-2 mb-3">
+              <div>
+                <h3 class="dmc-title text-sm font-bold text-white">KIT COMPLETO & EQUAÇÕES DE MAESTRIA</h3>
+                <span class="font-mono text-[10px] text-lux-gold">Passe o mouse ou alterne a camada matemática abaixo</span>
+              </div>
+              <button onclick="toggleDetailedMath()" id="btn-toggle-math" class="px-2.5 py-1 bg-black border border-lux-gold text-lux-goldBright font-mono text-[10px]">
+                Modo Detalhado [SHIFT]: ATIVO
+              </button>
+            </div>
+            <div id="deep-kit-container" class="space-y-2.5">
+              <!-- Preenchido via JS -->
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- 5. TELA DE CRIAÇÃO DE MUNIÇÃO E PROJÉTEIS (FORJA / CRAFT)         -->
+      <!-- ================================================================= -->
+      <section id="view-FORGE" class="hidden w-full h-full grid grid-cols-12 gap-2 view-transition">
+        <div class="col-span-6 ornate-panel p-4 space-y-3 overflow-y-auto">
+          <h3 class="dmc-title text-base font-bold text-lux-goldBright border-b border-lux-slate pb-2">
+            BANCADA DE CRIAÇÃO DE MUNIÇÃO & CÁPSULAS DE ESTIGE
+          </h3>
+          <p class="text-xs text-gray-300">Combine metais, pólvora alquímica e fragmentos extraídos pela <em>Coleira de Calibre</em> ou pela magia <em>Boca na Palma da Mão</em> para sintetizar munições.</p>
+          <div id="ammo-recipes-list" class="space-y-2">
+            <!-- Receitas geradas via JS -->
+          </div>
+        </div>
+        <div class="col-span-6 ornate-panel p-4 flex flex-col justify-between">
+          <div>
+            <h4 class="ui-capitals text-xs font-bold text-lux-gold mb-3">Estoque Atual de Munições & Materiais</h4>
+            <div id="ammo-stock-grid" class="grid grid-cols-2 gap-2.5 font-mono text-xs">
+              <!-- Estoque via JS -->
+            </div>
+          </div>
+          <div id="forge-result-log" class="p-3 bg-black/70 border border-lux-gold/50 font-mono text-xs text-emerald-300">
+            [BANCADA PRONTA]: Selecione uma receita à esquerda para fabricar projéteis.
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- 6. TELA DO MAPA DE AENARA (SÓBRIO, VETORIAL E INTERATIVO)         -->
+      <!-- ================================================================= -->
+      <section id="view-MAP" class="hidden w-full h-full grid grid-cols-12 gap-2 view-transition">
+        
+        <!-- Mapa Cartográfico Vetorial Sóbrio (8 Cols) -->
+        <div class="col-span-8 ornate-panel p-3 flex flex-col">
+          <div class="flex justify-between items-center border-b border-lux-slate pb-1.5 mb-2">
+            <span class="ui-capitals text-xs font-bold text-lux-goldBright">Cartografia da Insula Terrena, Mar Estrelado & Sunacra</span>
+            <span class="font-mono text-[10px] text-gray-400">Clique em qualquer ponto/monumento para abrir o dossiê regional</span>
+          </div>
+          <div class="flex-1 bg-[#080c12] border border-lux-slate relative overflow-hidden">
+            <svg id="aenara-map-svg" viewBox="0 0 800 460" class="w-full h-full">
+              <!-- Fundo Oceânico Sóbrio -->
+              <rect width="800" height="460" fill="#070a0f"/>
+              <!-- Grade Cartográfica Antiga -->
+              <g stroke="#151e29" stroke-width="1">
+                <line x1="0" y1="115" x2="800" y2="115"/><line x1="0" y1="230" x2="800" y2="230"/><line x1="0" y1="345" x2="800" y2="345"/>
+                <line x1="200" y1="0" x2="200" y2="460"/><line x1="400" y1="0" x2="400" y2="460"/><line x1="600" y1="0" x2="600" y2="460"/>
+              </g>
+
+              <!-- CONTINENTE SUNACRA & GELO VIBRANTE (EXTREMO NORTE - ESCALA 5.0) -->
+              <path d="M 40,10 L 760,10 L 730,75 L 420,65 L 250,80 L 60,65 Z" fill="#111823" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="6 3"/>
+              <text x="400" y="35" text-anchor="middle" fill="#7dd3fc" font-family="Cinzel" font-size="12" font-weight="bold" letter-spacing="3">CONTINENTE SUNACRA & GELO VIBRANTE [ESCALA 5.0]</text>
+
+              <!-- MAR ESTRELADO (O ABISMO SEM FUNDO ENTRE A INSULA E SUNACRA) -->
+              <path d="M 480,75 L 740,80 L 750,165 L 510,145 Z" fill="#04060a" stroke="#CEA17A" stroke-width="1"/>
+              <text x="630" y="118" text-anchor="middle" fill="#CEA17A" font-family="JetBrains Mono" font-size="10">MAR ESTRELADO (SEM FUNDO)</text>
+
+              <!-- MASSA CONTINENTAL: INSULA TERRENA (ESCALA 0.8) -->
+              <path d="M 110,105 L 495,95 L 560,185 L 650,240 L 630,365 L 460,415 L 240,410 L 120,335 L 95,210 Z" fill="#171f2a" stroke="#5b6b7c" stroke-width="2"/>
+
+              <!-- MAR NEGRO (SUL/OESTE) -->
+              <text x="150" y="438" fill="#64748b" font-family="Cinzel" font-size="11" letter-spacing="2">MAR NEGRO (TRAVESSIA LIVRO 4)</text>
+
+              <!-- PONTOS INTERATIVOS CLICÁVEIS NO MAPA -->
+              <!-- 1. Império do Norte -->
+              <g onclick="selectMapNode('imperio_norte')" class="cursor-pointer">
+                <circle cx="330" cy="135" r="10" fill="#5D020A" stroke="#CEA17A" stroke-width="2"/>
+                <text x="330" y="158" text-anchor="middle" fill="#E8C69E" font-family="Cinzel" font-size="10" font-weight="bold">Império do Norte</text>
+              </g>
+              <!-- 2. Ponte-Muralha Nakrov -->
+              <g onclick="selectMapNode('nakrov')" class="cursor-pointer">
+                <rect x="490" y="118" width="16" height="16" fill="#091118" stroke="#f43f5e" stroke-width="2"/>
+                <text x="498" y="110" text-anchor="middle" fill="#fda4af" font-family="JetBrains Mono" font-size="9">Ponte Nakrov</text>
+              </g>
+              <!-- 3. Reino Yavanna & Vila Cascavel -->
+              <g onclick="selectMapNode('yavanna')" class="cursor-pointer">
+                <circle cx="360" cy="225" r="9" fill="#1e293b" stroke="#CEA17A" stroke-width="2"/>
+                <text x="360" y="246" text-anchor="middle" fill="#DBD0C0" font-family="Cinzel" font-size="10">Reino Yavanna</text>
+              </g>
+              <!-- 4. Árvore Kairo (Árvore de Gehenna) -->
+              <g onclick="selectMapNode('kairo')" class="cursor-pointer">
+                <polygon points="435,205 443,221 427,221" fill="#15803d" stroke="#86efac" stroke-width="1.5"/>
+                <text x="435" y="234" text-anchor="middle" fill="#86efac" font-family="JetBrains Mono" font-size="9">Árvore Kairo</text>
+              </g>
+              <!-- 5. Reino do Sol Poente (Rosewood / Vínicas / Cabana do Marx) -->
+              <g onclick="selectMapNode('sol_poente')" class="cursor-pointer">
+                <circle cx="195" cy="255" r="11" fill="#b45309" stroke="#fde047" stroke-width="2"/>
+                <text x="195" y="278" text-anchor="middle" fill="#fde047" font-family="Cinzel" font-size="10" font-weight="bold">Sol Poente & Rosewood</text>
+              </g>
+              <!-- 6. Mares D'Luma (Íluns & Pedras Flutuantes) -->
+              <g onclick="selectMapNode('mares_dluma')" class="cursor-pointer">
+                <circle cx="275" cy="340" r="8" fill="#0284c7" stroke="#7dd3fc" stroke-width="2"/>
+                <text x="275" y="360" text-anchor="middle" fill="#7dd3fc" font-family="JetBrains Mono" font-size="9">Mares D'Luma</text>
+              </g>
+              <!-- 7. Reino de Drakória & Torre de Roi Casta -->
+              <g onclick="selectMapNode('drakoria')" class="cursor-pointer">
+                <circle cx="455" cy="345" r="10" fill="#4c1d95" stroke="#c084fc" stroke-width="2"/>
+                <text x="455" y="368" text-anchor="middle" fill="#e9d5ff" font-family="Cinzel" font-size="10" font-weight="bold">Drakória & Roi Casta</text>
+              </g>
+              <!-- 8. Garratlantis & Aleaxtis (Litoral Leste) -->
+              <g onclick="selectMapNode('garratlantis')" class="cursor-pointer">
+                <circle cx="620" cy="265" r="9" fill="#0f766e" stroke="#5eead4" stroke-width="2"/>
+                <text x="620" y="286" text-anchor="middle" fill="#99f6e4" font-family="Cinzel" font-size="10">Garratlantis & Aleaxtis</text>
+              </g>
+              <!-- 9. Vale de Onibaba (10km) & Lacamatrias -->
+              <g onclick="selectMapNode('onibaba_lacamatrias')" class="cursor-pointer">
+                <rect x="525" y="290" width="14" height="14" fill="#701a75" stroke="#f0abfc" stroke-width="1.5"/>
+                <text x="532" y="320" text-anchor="middle" fill="#f5d0fe" font-family="JetBrains Mono" font-size="9">Vale Onibaba & Lacamatrias</text>
+              </g>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Painel Lateral de Interação Regional (4 Cols) -->
+        <aside id="map-info-panel" class="col-span-4 ornate-panel p-4 flex flex-col justify-between overflow-y-auto">
+          <!-- Preenchido via JS ao clicar num ponto do mapa -->
+        </aside>
+
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- 7. TELA DO MERCADOR / LOJA (COM ESPAÇO P/ ARTE DO VENDEDOR)       -->
+      <!-- ================================================================= -->
+      <section id="view-SHOP" class="hidden w-full h-full grid grid-cols-12 gap-2 view-transition">
+        
+        <!-- Esquerda (3 Cols):As 8 Categorias Laterais Exatas -->
+        <aside class="col-span-3 ornate-panel p-3 flex flex-col justify-between">
+          <div>
+            <div class="border-b border-lux-slate pb-2 mb-2">
+              <h3 class="ui-capitals text-xs font-bold text-lux-goldBright">Categorias do Mercador</h3>
+              <span class="font-mono text-[10px] text-gray-400">Zero Pacotes Premium / Zero Gacha</span>
+            </div>
+            <div id="shop-categories-box" class="space-y-1 font-gothic text-xs">
+              <!-- Categorias via JS -->
+            </div>
+          </div>
+          <div class="p-2.5 bg-black/70 border border-lux-slate font-mono text-[11px] text-gray-400">
+            Nota: Aliados e novos personagens NÃO são vendidos como mercadoria; são recrutados na Crônica.
+          </div>
+        </aside>
+
+        <!-- Centro (4 Cols): Balcão Central com Espaço para a sua Arte Autoral do Vendedor! -->
+        <div class="col-span-4 ornate-panel p-3 flex flex-col justify-between items-center text-center relative overflow-hidden">
+          <div class="w-full border-b border-lux-slate pb-1.5 flex justify-between items-center font-mono text-[10px] text-lux-gold">
+            <span>BALCÃO DO MERCADOR</span>
+            <span>ARTE AUTORAL #3</span>
+          </div>
+          <!-- Slot Visual do Vendedor Apoiado no Balcão -->
+          <div class="my-auto w-full h-72 bg-gradient-to-b from-[#131c28] to-[#080b10] border border-dashed border-lux-gold/50 flex flex-col items-center justify-center p-4 relative">
+            <svg class="w-16 h-16 stroke-lux-gold/60 mb-2" fill="none" viewBox="0 0 24 24" stroke-width="1.2"><circle cx="12" cy="7" r="4"/><path d="M4 21v-4a4 4 0 014-4h8a4 4 0 014 4v4"/><line x1="2" y1="21" x2="22" y2="21" stroke-width="2"/></svg>
+            <span class="font-gothic text-xs font-bold text-lux-goldBright">SLOT PARA SUA ARTE DO VENDEDOR</span>
+            <p class="font-mono text-[10px] text-gray-400 mt-1">Salve seu desenho do Krita como <strong class="text-white">arte_vendedor_loja.png</strong> para exibi-lo apoiado neste balcão central.</p>
+            <div class="absolute bottom-0 inset-x-0 h-10 bg-[#1b130e] border-t-2 border-lux-gold flex items-center justify-center font-gothic text-[10px] text-lux-goldBright">
+              [ BALCÃO DE MADEIRA & FERRO FORJADO ]
+            </div>
+          </div>
+          <blockquote id="merchant-dialogue" class="w-full p-2.5 bg-black/80 border border-lux-slate font-book italic text-base text-lux-parchment">
+            "— Olhe com calma. Nenhuma peça original aqui tem réplica que preste."
+          </blockquote>
+        </div>
+
+        <!-- Direita (5 Cols): Lista de Mercadorias da Categoria Selecionada -->
+        <div class="col-span-5 ornate-panel p-3 flex flex-col min-h-0">
+          <div class="flex justify-between items-center border-b border-lux-slate pb-2 mb-2">
+            <span id="shop-cat-title" class="ui-capitals text-xs font-bold text-white">ARMAS & LÂMINAS</span>
+            <span class="font-mono text-[10px] text-lux-gold">Passe o mouse p/ Tooltip</span>
+          </div>
+          <div id="shop-items-list" class="space-y-2 overflow-y-auto pr-1 flex-1">
+            <!-- Itens da loja via JS -->
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- 8. TELA DO LIVRO DIGITAL (CRÔNICA & ENCICLOPÉDIA CANÔNICA COMPLETA) -->
+      <!-- ================================================================= -->
+      <section id="view-BOOK" class="hidden w-full h-full grid grid-cols-12 gap-2 view-transition">
+        
+        <!-- Esquerda (3 Cols): Índice dos 8 Dossiês Canônicos + Botão Copiar p/ Elen -->
+        <aside class="col-span-3 ornate-panel p-3 flex flex-col justify-between min-h-0">
+          <div class="border-b border-lux-slate pb-2 mb-2">
+            <h3 class="ui-capitals text-xs font-bold text-lux-goldBright">ÍNDICE DA CRÔNICA & BÍBLIA</h3>
+            <span class="font-mono text-[10px] text-gray-400">Tudo o que já foi estabelecido no RPG</span>
+          </div>
+          <div id="chronicle-toc" class="space-y-1.5 overflow-y-auto pr-1 flex-1 font-mono text-xs">
+            <!-- Gerado via JS -->
+          </div>
+          <div class="pt-2 border-t border-lux-slate mt-2">
+            <button onclick="copyCanonSummaryToClipboard()" id="btn-copy-canon" class="w-full py-2 gothic-action-btn font-mono text-[10px] text-lux-goldBright font-bold">
+              COPIAR RESUMO CANÔNICO P/ ELEN
+            </button>
+          </div>
+        </aside>
+
+        <!-- Direita (9 Cols): Folha de Pergaminho Literário (#09) Idêntica ao seu Print -->
+        <div class="col-span-9 parchment-page rounded p-6 flex flex-col justify-between overflow-hidden">
+          <div class="flex justify-between items-center border-b-2 border-[#5D020A]/30 pb-2 mb-3">
+            <span id="book-vol-header" class="font-gothic text-xs font-bold tracking-widest text-[#5D020A] uppercase">
+              VOLUME 1
+            </span>
+            <span id="book-vol-meta" class="font-mono text-xs text-gray-800 font-bold">
+              Aenara • Insula Terrena
+            </span>
+          </div>
+
+          <div id="book-reader-body" class="flex-1 overflow-y-auto pr-4 font-book text-[20px] leading-relaxed text-[#1A1E22] space-y-4">
+            <!-- Texto completo carregado via JS -->
+          </div>
+
+          <div class="border-t-2 border-[#5D020A]/30 pt-2 mt-3 flex justify-between items-center font-mono text-xs text-gray-700">
+            <span>Cofre Canônico Oficial de Wid (Aenara) • Sincronizado com Elen</span>
+            <span id="book-vol-footer">Documento Vivo v4.0</span>
+          </div>
+        </div>
+
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MOTOR JAVASCRIPT MODULARIZADO (PREVENÇÃO DE AMNÉSIA DE CÓDIGO)          -->
+  <!-- ======================================================================= -->
+  <script>
+    // =========================================================================
+    // MÓDULO 1: ENCICLOPÉDIA CANÔNICA COMPLETA (OS 8 VOLUMES DO LIVRO DIGITAL)
+    // =========================================================================
+    const CANON_VOLUMES = [
+      {
+        id: 'vol1',
+        tag: 'LIVRO 1 (60 A 90 CAPS)',
+        title: '1. Livro 1: Rosewood, Mãos de Anjos & Lua Sangrenta',
+        meta: 'Anos 230 a 249 • Reino do Sol Poente',
+        html: `
+          <h2 class="font-gothic text-2xl font-bold text-[#5D020A]">LIVRO 1 — DO NASCIMENTO À 3ª GUERRA DO ECLIPSE LUNAR</h2>
+          <p><strong>Arco 01 — "O Lar das Bonecas de Cetim" (Internato Feminino Rosewood):</strong> Apresenta a infância opressora de <strong>Ari</strong> e <strong>Samira</strong> (Ano 242). No <em>Cap. 01 ("Onde o Sol Não Aquece")</em>, Ari desperta apática, incomodada até com a luz do sol, e prende no cabelo a única coisa viva em seu quarto: o <strong>hibisco amarelo</strong> dado por Samira. No banheiro, enquanto escova os dentes diante do espelho, suporta o toque e o beijo falsamente maternal da inspetora <strong>Jhane (Jhona)</strong> enquanto a amaldiçoa mentalmente. O arco retrata a brutalidade entre <strong>Cereza</strong> e <strong>Sylpha</strong> sob o coordenador <strong>Tyniot</strong>, Samira esquecida por dias na <strong>Sala Escura</strong> (<em>Cap. 06: "Cheiro Podre"</em>) e matando uma inspetora com mordidas, cabeçadas e joelhos, o suicídio da novata <strong>Vika</strong> (<em>Cap. 08: "Intrusa"</em>), o passado de <strong>Marlona</strong> com o garoto <strong>Tom</strong> (<em>Cap. 10/11</em>) antes de Marlona matar o diretor com canetas, <em>O Diário de Emelyne</em> e o clímax em três partes: <strong>"Dia do Coelho"</strong> (onde a regra diante da entidade com máscara de coelho na floresta escura é fingir que não viu, não demonstrar medo e voltar olhando para o chão).</p>
+          <p><strong>O Segredo Subterrâneo de Rosewood:</strong> O internato foi construído como fachada para esconder uma escavação fracassada rumo ao inferno (<em>Gehenna</em>). Possui centenas de andares abaixo do solo com quartos, cozinhas e corredores que ficam cada vez mais sujos e bizarros à medida que descem. Anos depois, quando Samira e Ari tentam incendiar Rosewood, o fogo se apaga sozinho e o prédio permanece intacto.</p>
+          <p><strong>Arco 02 — "Mãos de Anjos":</strong> Primeiro salto temporal sob a treinadora <strong>Khamala</strong> e o aprendizado da Energia Vital (ENE). O romance entre Ari e Samira atinge o auge (<em>Cap. 28: "Minha Querida Hibisco"</em>), enquanto <strong>Cereza</strong> desenvolve anorexia obsessiva (<em>Cap. 30: "Sob os ossos"</em>) para se tornar princesa e conhece <strong>Alcyone</strong>.</p>
+          <p><strong>Arco 03 — "Lua Sangrenta" (A Guerra de 3 Frentes):</strong> No Outono de 249, um alinhamento forçado entre Lua e Sol provoca meses de chuva de sangue. A guerra é um <strong>3 contra 3</strong>: Aliança dos 5 Reinos (Sol Poente, Garratlantis + 3) vs. Império do Norte vs. Gankis (com Lobisomens fora de controle atacando a todos). Em <em>"Medo Arcaico"</em>, um <strong>Ganki Arcaico</strong> invocado pelos vampiros se rebela e fatia cavaleiros e vampiros como papel, seguido pela aparição avassaladora de <strong>Dario Brando</strong>. No desfecho, Samira absorve 3 Runas/Verbos Vampíricos (sobrevivendo na sala apenas ela e <strong>Ekhgger</strong>, graças ao sangue Vínico desta), mata Khamala, Alcyone destrói as mãos fundindo-se à armadura negra e as <strong>Torres Vampíricas</strong> (feitas de ébano e pessoas vivas) se comprimem espremendo sangue pelas janelas.</p>
+        `
+      },
+      {
+        id: 'vol2',
+        tag: 'LIVROS 2 E 3',
+        title: '2. Livros 2 e 3: Yavanna, Krakena & "O Rei dos Vermes"',
+        meta: 'Anos 249 a 256+ • Reconstrução e Queda Moral',
+        html: `
+          <h2 class="font-gothic text-2xl font-bold text-[#5D020A]">LIVROS 2 E 3 — DE YAVANNA AO ARCO DAS SANGUINÁRIAS</h2>
+          <p><strong>Livro 2 (Anos 249 a 252):</strong> O mensageiro Fhion relata o massacre dos Homens-Ursos do Príncipe Cronpa em Garratlantis pelos Sahuagins de Aleaxtis e o sumiço do comandante Chi Yang (levando Syr Xyong a investigar). Samira salva <strong>Martinus</strong> e a jovem <strong>Pérola Perona</strong>, ajuda a reconstruir a muralha leste do Reino Yavanna junto de <strong>Hélio</strong>, e em Fevereiro de 251 acolhe o "Cavaleiro Negro" <strong>Alcyone</strong> e sua filha adotiva <strong>Margarita</strong> (dona do guardião demoníaco de pelúcia de <em>Ursinhos Felizes!</em>). O grupo integra <strong>Vicent, Atchia, Marx e Godra</strong> e recebe a Honra Nobre da Rainha de Yavanna.</p>
+          <p><strong>Livro 3 (Anos 252 a 256+):</strong> Viagem por 1 mês pelos campos floridos até <strong>Drakória</strong> (Rainha Kayda e Príncipe Fredd) e retorno ao Sol Poente (onde Ari e Samira mantêm 4 anos de rivalidade de rua mascarando o amor). Pérola negocia nua na gruta submersa da cthuliana <strong>Krakena</strong> contra as Larvas Quimera, e Krakena ataca Drakória. Na segunda metade, explode o divisor de águas: <strong>Cap. 123 — "O Rei dos Vermes"</strong>, protagonizado por <strong>Vicent</strong> (que perde dois dedos) e <strong>Atchia</strong>, um arco brutal e visceral que causa a morte de 2 personagens importantes e revela TODOS os reis e governantes como vilões.</p>
+        `
+      },
+      {
+        id: 'vol3',
+        tag: 'LIVROS 4, 5 E 6+',
+        title: '3. Livros 4 a 6+: Pérola de 1 Braço, Dragões & Norte',
+        meta: 'Guerra Continental, Era dos Dragões e Gelo Vibrante',
+        html: `
+          <h2 class="font-gothic text-2xl font-bold text-[#5D020A]">LIVROS 4, 5 E 6+ — A QUEDA DE DRAKÓRIA E A ESCALA GLOBAL</h2>
+          <p><strong>Livro 4 (O Arco Político e a Espiral de Pérola):</strong> Com a crise dos governantes, <strong>Cereza</strong> governa de forma completamente instável (dividida entre o desejo de superioridade e seus gatilhos traumáticos de submissão) até ser assassinada pelo <strong>filho de Dario Brando</strong>. Em Drakória, <strong>Pérola Perona</strong> (~21 anos) <strong>perde o braço esquerdo</strong>, passa a vestir o sobretudo preto <em>oversized</em> herdado de seu pai Martinus, massacra suas próprias colegas na Academia Lacei e <strong>explode o Palácio Real de Drakória</strong>, lutando com um único braço através de Teleporte, chutes e adagas em correntes de 7 metros.</p>
+          <p><strong>Livro 5 (A Era dos Dragões e a Vingança no Norte):</strong> Surge o primeiro Dragão verdadeiro em <em>"O Sol da Meia-Noite"</em> e revela-se a verdade por trás do Eclipse de 249. Acontece a aguardada noite de amor entre Samira e Ari. Movido pela morte de Cereza (com quem mantinha um amor psicanalítico doentio de "peças com agulhas"), <strong>Alcyone</strong> marcha para o Norte acompanhado de <strong>Margarita</strong> (sua âncora para não perder a consciência para a armadura) e do ursinho demoníaco dela, travando uma guerra psicológica e assimétrica que leva a raça vampira do Norte à extinção e transforma Alcyone no pesadelo vivo de <strong>Mikaela Brando</strong>.</p>
+          <p><strong>Livro 6+ (ou 8/9+):</strong> Atchia possivelmente perde o braço direito; o avanço do <strong>Gelo Vibrante</strong> (<em>"O inverno está chegando"</em>) abre a travessia para o verdadeiro mundo exterior e seu novo sistema estratégico de poder.</p>
+        `
+      },
+      {
+        id: 'vol4',
+        tag: 'O FINAL DEFINITIVO',
+        title: '4. O Final da Obra: Homo-Deus & A Memória do que Nunca Existiu',
+        meta: 'O Desfecho da Teia Multiversal e a Dança de Marx em Gehenna',
+        html: `
+          <h2 class="font-gothic text-2xl font-bold text-[#5D020A]">O DESFECHO DA CRÔNICA — HOMO-DEUS E O COLAPSO DA TEIA</h2>
+          <p><strong>Marx e o Primeiro Ganki "Homo-Deus":</strong> Sem precisar mentir ou matar seu espírito no <em>Sanctus Espiritual</em>, <strong>Marx</strong> fez um acordo inédito permitindo que seu Ganki evoluísse alimentando-se apenas dele sem sair do Sanctus, quebrando a trava que puxa os Arcaicos para <em>Gehenna</em>. O espírito atingiu a forma inédita batizada por si mesmo de <strong>Homo-Deus</strong>: o primeiro Ganki genuinamente bondoso e virtuoso. Porém, para ser justo com sua própria espécie, o objetivo de Homo-Deus (e de Marx, que o entendia 100%) era abrir Gehenna e libertar trilhões de Gankis da escravidão humana para que evoluíssem até uma sociedade ética sem reis.</p>
+          <p><strong>A Dança Silenciosa em Gehenna:</strong> Marx retorna a Gehenna, onde os Gankis Arcaicos se ajoelham com orgulho. Em silêncio, Marx executa uma <strong>Dança de Gehenna</strong> que conta a eles, passo a passo, tudo o que ocorreu lá em cima. O <strong>Ponto Final</strong> de sua dança inicia uma orquestra melancólica enquanto ele unifica todas as linhas da Teia 3D/4D onde seu plano triunfou e <strong>deleta todas as outras realidades</strong>.</p>
+          <p><strong>"A Memória do que Nunca Existiu":</strong> Enquanto as estrelas do <em>Elysium</em> caem e as linhas alternativas da Teia são rasgadas, as memórias das realidades onde os protagonistas tomaram as decisões certas e foram felizes vazam para dentro de suas mentes nos segundos finais:</p>
+          <ul class="list-disc pl-6 space-y-1">
+            <li><strong>Vicent</strong>, no topo do Castelo de Alabastro, chora para as ardósias azuis ao ver e sentir com nitidez a vida que nunca existiu: ele vestindo azul, beijando sua amada <strong>Atchia</strong> em um vestido deslumbrante e sendo abraçado pelo pai orgulhoso antes do sono rasgar sua alma.</li>
+            <li><strong>Samira</strong>, escorada em um muro de pedras, baixa os olhos para a grama sentindo que não haverá outro sol; vê a memória onde sua amada <strong>Ari</strong> a esperava na cama para viverem juntas para sempre, sem sequer ter tempo de preparar seu café da manhã favorito.</li>
+            <li><strong>Hélio</strong> sente sua máscara fria ruir diante do vazio, tendo como último vislumbre a pirralha <strong>Pérola</strong> puxando-o da rocha com uma risada travessa antes de se dispersar.</li>
+            <li><strong>Ari</strong>, abraçada pelo último sobrevivente dos Cães de Fálaris sob o peso esmagador da culpa, é inundada pelo cheiro, toque e voz de Samira antes do vazio absoluto.</li>
+          </ul>
+        `
+      },
+      {
+        id: 'vol5',
+        tag: 'COSMOLOGIA & MAPA',
+        title: '5. Aenara: Os 7 Planos (Escala 0.1–5.0) & Os 7 Monumentos',
+        meta: 'Física Cósmica, Elysium, Mar Estrelado e Estruturas',
+        html: `
+          <h2 class="font-gothic text-2xl font-bold text-[#5D020A]">A COSMOLOGIA DE AENARA E A GAIOLA DA INSULA TERRENA</h2>
+          <p>Os habitantes chamam o mundo de <strong>Aenara</strong>, sem sequer saberem se habitam um planeta esférico ou algo além da compreensão. A escala de perigo vai de <strong>0.1 (Mundo Real)</strong> a <strong>5.0</strong> (sendo 0.3 uma trincheira da 2ª Guerra Mundial):</p>
+          <ol class="list-decimal pl-6 space-y-1">
+            <li><strong>Insula Terrena [Escala 0.8]:</strong> Terras e mares conhecidos dos Livros 1 a 6 (Sol Poente, Norte, Yavanna, Drakória, Mar Negro).</li>
+            <li><strong>Gehenna [Escala 3.8]:</strong> O inferno dimensional localizado a poucos metros abaixo do solo, mas inacessível escavando. Prisão dos Gankis Arcaicos/Demônios.</li>
+            <li><strong>Mar Estrelado [Escala 5.0]:</strong> Água ultra-transparente, porém escura nos primeiros metros e com gravidade brutal que puxa tudo para baixo. <strong>Não possui fundo</strong> (quem cai afunda infinitamente). Seu lago é o único caminho para <em>Sunacra</em>.</li>
+            <li><strong>Dimensão Arcana [Escala 2.1]:</strong> Contraparte 4D feita 100% de magia densa (sem sólido/líquido/gás), de onde são conjurados Animais Mágicos 99,99% invisíveis (como o <em>Camundongo de Éter</em>).</li>
+            <li><strong>Elysium [Escala 3.5 a 5.0]:</strong> O próprio céu de Aenara. Em certo momento da história, as estrelas viram para a direita uma após a outra, seguidas pela Lua num movimento incompreensível à mente humana. Os líderes sabem que as nuvens escondem entidades absurdas e por isso não existem máquinas voadoras.</li>
+            <li><strong>Sanctus Espiritual [Escala 3.0]:</strong> Plano mental/espiritual onde ocorrem os duelos e negociações com os espíritos.</li>
+            <li><strong>Continente Sunacra [Escala 5.0]:</strong> O vasto mistério além do Norte e do Gelo Vibrante, onde sempre existe um predador maior.</li>
+          </ol>
+          <h3 class="font-gothic text-lg font-bold text-[#5D020A] mt-3">OS 7 GRANDES MONUMENTOS DA INSULA TERRENA:</h3>
+          <p><strong>1. Ponte-Muralha Nakrov:</strong> A 1h a leste do Império de Dario. Construída na Corrida Armamentista sobre o Mar Estrelado; quando avistaram Sunacra, um "peixe" saltou do mar sem fundo e arrancou metade da ponte numa única mordida, humilhando Dario Brando.<br>
+          <strong>2. Torre de Roi Casta:</strong> A oeste de Drakória (mesma altura da Torre Vampírica). Após ignorarem o primeiro aviso de uma criatura celeste, apenas <strong>UMA PATA</strong> do diâmetro de uma cidade desceu das nuvens do Elysium e amassou a torre inteira (hoje usada como Coliseu raso).<br>
+          <strong>3. Árvore Kairo ("Árvore de Gehenna"):</strong> A 2 dias de Yavanna. Dá frutos, água e fala na mente dos nascidos ali; plantada por um ser tão desprezível que nem o inferno aceitaria (ligado a <em>"O Homem Mais Inteligente do Mundo"</em> — Marx).<br>
+          <strong>4. Mares D'Luma:</strong> A sudeste do Sol Poente. Mar cristalino com estruturas submersas dos <strong>Íluns</strong> (<em>Maré Primordial [Ágara], Lava, Sargasso e Coral</em>) e pedras flutuantes que ultrapassam o limite do céu sem serem atacadas pelo Elysium.<br>
+          <strong>5. Vale de Onibaba:</strong> Estátua petrificada de <strong>10 km</strong> da verdadeira Onibaba; seus braços atrás das costas escondem uma arma colossal geradora de poder para os ninjas do clã, enquanto seu rosto e dedos apontam acusadoramente para uma direção específica.<br>
+          <strong>6. Sr. God of the Jazz (9m) & 7. Subterrâneos de Rosewood / Cabana do Marx (Capa do Penúltimo Livro).</strong></p>
+        `
+      },
+      {
+        id: 'vol6',
+        tag: 'BIOLOGIA VÍNICA',
+        title: '6. As Vínicas, Lacamatrias, Sartryrie & Emaalov',
+        meta: 'O Útero Universal, Taxonomia em Latim e Economia do Sol Poente',
+        html: `
+          <h2 class="font-gothic text-2xl font-bold text-[#5D020A]">A ESPÉCIE VÍNICA — BIOLOGIA, ORIGEM E LACAMATRIAS</h2>
+          <p><strong>O Segredo do "Útero Universal" ([Gene Vínico + ENE + Espécies]):</strong> As Vínicas envelhecem como vinho (aprimorando beleza, densidade carnal e controle uterino com a idade) e possuem o único sistema reprodutor capaz de gerar híbridos férteis com criaturas biologicamente impossíveis. Suas subespécies usam taxonomia oculta em latim (ex: <em>Vínica Versipellis do Meridies</em>), escondida no Sol Poente para não revelar que tais cruzamentos foram feitos em zonas de catástrofes antigas visando criar uma nova entidade/Ganki. Isso explica por que <strong>Ekhgger</strong> sobreviveu às Runas em 249.</p>
+          <p><strong>Anatomia das Primordiais (2,90m–3,20m) vs. Descendentes (1,77m+):</strong> Rosto, pescoço e braços limpos e sem gordura; seios de 109cm a 130cm+ com peso e física gelatinosa natural; baixo-ventre macio (~39,5°C); quadris largos e <strong>monte de Vênus / vulva extremamente volumosa, protuberante e profunda</strong> (exigindo 26cm mín / 30cm+ no Sol Poente, onde usam a <strong>Balança Anatômica</strong>, joias de correntes douradas e gestação rápida de <strong>2 meses</strong> que moldou os 87% de população feminina do reino). Possuem órgãos internos flutuantes sem costelas baixas e canal em espiral "S".</p>
+          <p><strong>A Metrópole Vazia de Lacamatrias, Rainha Sartryrie (140 Esposos) e a Fuga de Emaalov & Edyr:</strong> Em Lacamatrias, a Rainha Sartryrie (3,60m–3,80m) possuía 140 esposos de <strong>140 espécies diferentes</strong> que viviam nos arredores (e que nenhum mapa humano atual conhece). Meses antes de Lacamatrias desaparecer deixando a cidade 100% vazia, a Primordial <strong>Emaalov (3,00m)</strong> fugiu para uma mansão no campo com seu marido humano <strong>Edyr (1,80m)</strong> — com quem teve mais de 50 filhos cujos netos partiram em missão secreta para outro ponto do mapa — porque Emaalov percebeu que a orgia final de Lacamatrias era uma armadilha/ritual sujo (<em>"crocodilagem"</em>) dos governantes.</p>
+        `
+      },
+      {
+        id: 'vol7',
+        tag: 'SISTEMA DE PODER v2.0',
+        title: '7. ENE, As 3 Caligrafias ("A Dança"), Nomes & Gankis',
+        meta: 'Gramática Corporal, Tatuagens/Marcas e a Rebelião Evolutiva',
+        html: `
+          <h2 class="font-gothic text-2xl font-bold text-[#5D020A]">SISTEMA ESPIRITUAL v2.0 — A LINGUAGEM DO COSMOS</h2>
+          <p><strong>As 3 Escritas Ocultistas:</strong> Todo movimento propaga uma onda que escreve na memória do cosmos. <strong>1) Futhark (Traços Retos/Angulares):</strong> agressividade, conflito e ruptura. <strong>2) Traços Espirais/Curvos:</strong> fluxo contínuo. <strong>3) A Dança (Escrita Corporal):</strong> exige uma <strong>Pose Inicial</strong> (abertura), <strong>Passos</strong> (onde a leveza ou peso mudam o "adjetivo" do efeito, como <em>"polvo do Pacífico"</em> vs. <em>"polvo do Atlântico"</em>) e uma <strong>Finalização Obrigatória (Ponto Final)</strong>.</p>
+          <p><strong>Despertar Inconsciente e Tatuagem/Marca:</strong> Quando alguém atinge o colapso físico movido por uma causa e sentimento extremos (como a mãe correndo até destruir as pernas para salvar o bebê), realiza uma escrita involuntária. Na primeira conjuração, surge uma <strong>Tatuagem/Marca</strong> no corpo. Ao concentrar ENE na marca e reproduzir o Ponto Final, o poder torna-se consciente.</p>
+          <p><strong>Olhos, Nomes e a Rebelião dos Gankis:</strong> Concentrar ENE nos olhos revela o formato verdadeiro do espírito interior. Nomes próprios registram a aptidão da pessoa no cosmos (e apenas <strong>Marx</strong> pode mudar Nomes). Os Gankis inteligentes (especialmente de animais aquáticos e humanos) descobriram que sua evolução final demoníaca os aprisiona em <em>Gehenna</em> como servos de rituais humanos, iniciando uma rebelião contra a própria evolução final.</p>
+        `
+      },
+      {
+        id: 'vol8',
+        tag: 'AUDITORIA DA ELEN',
+        title: '8. Lista de Reforma Editorial (Clichês & Pontos a Polir)',
+        meta: 'Controle do que ainda precisa ser rebatizado ou ajustado pelo Autor',
+        html: `
+          <h2 class="font-gothic text-2xl font-bold text-[#5D020A]">PAINEL DE AUDITORIA EDITORIAL — ITENS EM REFORMA</h2>
+          <p>Esta página lista os elementos que já estão salvos no sistema para você não esquecer, mas que <strong>nós identificamos que precisam ser rebatizados ou polidos</strong> para manter o nível de Dark Fantasy sério:</p>
+          <ul class="list-disc pl-6 space-y-2">
+            <li><strong>1. Nomes Provisórios para Rebatizar (Usando raízes como Aráxis, Calisteia, Kiadry, Dedrilon):</strong> <em>"Wid"</em> (título geral do RPG), <em>"Reino do Sol Poente"</em>, <em>"Império do Norte"</em>, <em>"Runas"</em> (trocar por Verbos / Grafias / Estigmas) e <em>"Dario Brando"</em> (nome idêntico ao pai de Dio Brando em JoJo).</li>
+            <li><strong>2. Biologização de "Vampiros" e "Lobisomens":</strong> Dar a eles uma nomenclatura e origem biológica/espiritual própria de Aenara para fugir do clichê clássico de cinema.</li>
+            <li><strong>3. Limpeza de Referências Pop no Catálogo:</strong> Adaptar nomes emprestados de outras franquias (como <em>Sahuagins</em> de D&D, <em>Get Over Here!</em>, <em>Super Shotgun</em> de DOOM e armas literais de <em>Devil May Cry</em>) para equivalentes 100% autorais de Aenara.</li>
+            <li><strong>4. Equilíbrio de Tom em Lacamatrias:</strong> Manter a biologia exótica do "Útero Universal" e das Primordiais de 3 metros, calibrando os elementos da fonte da praça para não destoar do peso trágico de Rosewood e do Final da Obra.</li>
+          </ul>
+        `
+      }
+    ];
+
+    // =========================================================================
+    // MÓDULO 2: BANCO DE DADOS COMPLETO DOS 18 PERSONAGENS & CLASSES DE GAMEPLAY
+    // =========================================================================
+    const ROSTER_DB = {
+      samira: {
+        id: 'samira', name: 'SAMIRA', tier: 'Classe A', role: 'Lutadora AD • Média Distância', diff: '6.5 / 10',
+        ref: 'Atributos Equilibrados • Leitura de Espaçamento & 3 Verbos/Runas',
+        age: '26 anos (Livro 3)', height: '1,63 m (Real)',
+        stats: { forca: 245, destreza: 280, vigor: 310, percepcao: 220, ene: 290 },
+        phys: 'Cabelo preto curto corte bob bagunçado com ahoge, olhos azul-cristal brilhantes com pálpebras naturalmente baixas (olhar felino/gentil), sardas no nariz/bochechas e pintinha perto do lábio. 1,63m, seios imensos (>104cm) com caimento natural em gota, cintura fina, quadris largos, nádegas em coração invertido e monte de Vênus saliente.',
+        lore: 'Sobrevivente de Rosewood (onde passou dias esquecida na Sala Escura e matou uma inspetora nos dentes e cabeçadas) e da Guerra do Eclipse (onde absorveu 3 Runas/Verbos e matou Khamala). Reconstruiu a muralha leste de Yavanna. Ama Ari em segredo. Traje e arma de média distância em reformulação autoral.',
+        wanted: { bounty: '850 Moedas de Ouro', alias: '"A Baixinha Peituda dos Olhos de Diamante"', rumor: 'Dizem nas tavernas que hipnotiza homens com o corpo para roubar moedas na cama.', reaction: '— "Baixinha?! Eu sou mais alta que o infeliz que desenhou isso! E nunca roubei ouro de ninguém na cama!"' },
+        official: { title: 'Dama Samira de Yavanna • Cavaleira de Aço Real (Classe A)', est: 'Força Estimada: 210 a 340 pts (Sobe à noite na Runa 3)' }
+      },
+      ari: {
+        id: 'ari', name: 'ARI', tier: 'Classe A', role: 'Tanque & Lutadora AD • Curta/Média', diff: '7.5 / 10',
+        ref: 'Inspiração de Gameplay: Riven (LoL) — Cancelamento de Animação + Conjuração de 90kg',
+        age: '26 anos', height: '1,77 m (70 kg)',
+        stats: { forca: 340, destreza: 215, vigor: 330, percepcao: 190, ene: 250 },
+        phys: 'Loira de olhos azul-gelo claros, 1,77m, físico escultural e pesado. Em Rosewood, a única cor viva em seu cabelo era o hibisco amarelo dado por Samira.',
+        lore: 'Líder dos "Cães de Fálaris" (8 integrantes). Materializa e desmaterializa sua Montante de 90kg com corrente no meio do giro por preguiça de carregar peso. Visual e psicologia atualizados (menos focada em homens, refletindo seu trauma de infância e seu amor reprimido por Samira).',
+        wanted: { bounty: '900 Moedas de Ouro', alias: '"A Filha de Afrodite / O Cão Loiro"', rumor: 'Demole tavernas inteiras conjurando uma viga de ferro de 90 quilos do ar.', reaction: '— "900 moedas? Quem foi o mão-de-vaca que me avaliou abaixo de mil?!"' },
+        official: { title: 'Comandante Mercenária dos Cães de Fálaris', est: 'Força Estimada: 310 a 390 pts' }
+      },
+      perola: {
+        id: 'perola', name: 'PÉROLA PERONA', tier: 'B ➔ A+', role: 'Assassina Híbrida • Curto/Médio/Longo', diff: '8.5 / 10',
+        ref: 'Inspiração: Katarina (LoL) + Maeve (Paladins) — Adagas em Correntes de 7m + Teleporte c/ 1 Braço',
+        age: '17 (L2) ➔ 19 (L3) ➔ 21 anos (L4)', height: '1,53 m a 1,59 m',
+        stats: { forca: 155, destreza: 350, vigor: 200, percepcao: 320, ene: 285 },
+        phys: 'Rosto diamante com sardas, olhos grandes com pupilas vermelhas, cabelos vermelhos vibrantes, seios muito pequenos, vulva volumosa. No Livro 4, NÃO possui o braço esquerdo e veste o sobretudo preto oversized do pai Martinus.',
+        lore: 'Evolui da menina birrenta que carregava armas demais (Livro 2) e aluna da Academia Lacei que negocia nua com Krakena (Livro 3) para a assassina implacável de um braço só que massacra as colegas de Lacei e explode o Palácio Real de Drakória no Livro 4, carregando nas costas a Lança-Espada Dracônica de Runa Verde.',
+        wanted: { bounty: '2.500 Moedas de Ouro (Livro 4)', alias: '"A Ruína de Um Braço de Drakória"', rumor: 'Explodiu o Palácio Real e luta com correntes de 7 metros e teleporte usando apenas o braço direito e chutes.', reaction: '— "..." (Pérola apenas puxa o capuz do sobretudo de seu pai Martinus).' },
+        official: { title: 'Alvo Continental Prioritário • Ex-Academia Lacei', est: 'Letalidade Estimada: 280 a 430 pts' }
+      },
+      alcyone: {
+        id: 'alcyone', name: 'ALCYONE', tier: 'Classe S', role: 'Assassino Híbrido • Curto Alcance (Avanço Longo)', diff: '8.0 / 10',
+        ref: 'Inspiração: Briar (LoL) + Vora (Paladins) — Garras, Avanço Veloz & Frenesi Sanguinário',
+        age: '37 anos', height: '1,91 m',
+        stats: { forca: 390, destreza: 310, vigor: 460, percepcao: 300, ene: 420 },
+        phys: '1,91m, esguio, 100% fundido à Armadura Real de Prata + Armadura Negra Vampírica com símbolo vermelho da runa no peito e manto vermelho rasgado como cachecol. Luta com as garras da própria armadura.',
+        lore: 'Mantém um amor psicanalítico doentio com Cereza ("peças de encaixe com agulhas"). Quando o filho de Dario Brando mata Cereza no Livro 4, Alcyone marcha ao Norte com Margarita (sua âncora de consciência) para travar uma guerra psicológica que extermina os vampiros do Norte e aterroriza Mikaela.',
+        wanted: { bounty: '1.200 Moedas de Ouro (Classe S)', alias: '"O Cavaleiro Negro Demônio"', rumor: 'Monstro sem rosto que estraçalha esquadrões na neblina e anda com uma menina loira.', reaction: '— "Fale baixo. A Margarita acabou de dormir."' },
+        official: { title: 'Ex-Guarda Real do Sol Poente', est: 'Força Estimada: 380 a 700+ pts (No Livro 5)' }
+      },
+      atchia: {
+        id: 'atchia', name: 'ATCHIA', tier: 'Classe B+', role: 'Flanco Atiradora AP • Longo Alcance', diff: '7.0 / 10',
+        ref: 'Inspiração: Lian (Paladins) — Mobilidade Elegante & Precisão Cirúrgica com Rifle de Obsidiana',
+        age: '33 anos', height: '1,80 m (100% Humana)',
+        stats: { forca: 75, destreza: 240, vigor: 120, percepcao: 370, ene: 210 },
+        phys: '100% Humana. 1,80m, longos cabelos loiros dourados ondulados, olhos verdes claros doces, busto farto mas proporcional (ajustado na Imagem 8), cintura fina e coxas grossas.',
+        lore: 'Porta o Rifle Azul de Obsidiana que só funciona ao toque dela. Tímida no amor, demonstra afeto cozinhando, costurando roupas, ouvindo por horas e encostando a cabeça no ombro de Vicent. Co-protagonista trágica de "O Rei dos Vermes" (Cap. 123).',
+        wanted: { bounty: '410 Moedas de Ouro', alias: '"OClarão Azul do Horizonte"', rumor: 'Abate alvos a 450 metros com munição mágica de obsidiana.', reaction: '— "Será que o Vicent viu esse cartaz...?"' },
+        official: { title: 'Franco-Atiradora do Grupo de Samira', est: 'Precisão Balística: 360+ pts' }
+      },
+      vicent: {
+        id: 'vicent', name: 'VICENT', tier: 'Classe A', role: 'Espadachim AD • Curto/Médio Alcance', diff: '9.0 / 10 (Altíssima)',
+        ref: 'Inspiração: Fiora (LoL) — Leitura Milimétrica de Pontos Vitais & Ripostar',
+        age: '40 anos', height: '1,87 m',
+        stats: { forca: 220, destreza: 380, vigor: 230, percepcao: 350, ene: 210 },
+        phys: '1,87m, rosto bonito e risonho, físico trincado quase sem cicatrizes, armadura leve de couro e aço negro.',
+        lore: 'O comediante mulherengo das tavernas (criador do boato do Travesseiro dos Seios de Hadrya), mas tecnicamente o duelista mais habilidoso da equipe. Protagonista trágico de "O Rei dos Vermes" (onde perde dois dedos) e do desfecho no Castelo de Alabastro.',
+        wanted: { bounty: '600 Moedas de Ouro', alias: '"O Sorriso Cortante"', rumor: 'Desarma cavaleiros de elite enquanto conta piadas de taverna.', reaction: '— "Finalmente desenharam meu queixo no ângulo certo!"' },
+        official: { title: 'Primeiro Duelista do Bando da Alvorada', est: 'Técnica de Lâmina: 350 a 410 pts' }
+      },
+      margarita: {
+        id: 'margarita', name: 'MARGARITA', tier: 'Classe A (Com Guardião)', role: 'Conjuradora AP • Longo Alcance', diff: '7.5 / 10',
+        ref: 'Inspiração: Annie (LoL) + V (Devil May Cry 5) — Comanda o Demônio do "Ursinho Feliz!" à Distância',
+        age: '~14 anos (L2/3) ➔ Jovem Adulta (Pós-L5)', height: '1,48 m ➔ 1,64 m',
+        stats: { forca: 25, destreza: 140, vigor: 90, percepcao: 260, ene: 440 },
+        phys: 'Cabelo loiro/castanho claro em corte bob com franja, olhos verdes/azul-acinzentados melancólicos pós-Livro 5, pinta sob o olho esquerdo.',
+        lore: 'Única pessoa capaz de tocar a armadura amaldiçoada de Alcyone sem ativar o reflexo assassino da runa. Luta posicionada à distância enquanto seu ursinho de pelúcia ("Ursinhos Felizes!") liberta o demônio aprisionado dentro dele (2,31m a 7m).',
+        wanted: { bounty: '500 Moedas de Ouro', alias: '"A Menina do Urso Quebra-Crânios"', rumor: 'Parece uma criança indefesa até o brinquedo de pelúcia dela virar um demônio de quatro toneladas.', reaction: '— "O Jujuba só bate em quem tenta machucar o papai Alcyone."' },
+        official: { title: 'Protegida do Cavaleiro Negro', est: 'Potência do Guardião: Classe S+' }
+      },
+      martinus: {
+        id: 'martinus', name: 'MARTINUS PERONA', tier: 'Classe B+', role: 'Espadachim AD & Atirador • Médio Alcance', diff: '5.5 / 10',
+        ref: 'Combate Híbrido: Escopeta de Curto/Médio Alcance + Espada Curta',
+        age: '58 anos', height: '1,94 m',
+        stats: { forca: 260, destreza: 170, vigor: 290, percepcao: 210, ene: 160 },
+        phys: '1,94m, barba e cabelos ruivo-acobreados, cicatriz horizontal no nariz, físico largo de veterano.',
+        lore: 'Pai protetor de Pérola e irmão de Hélio. Seu sobretudo preto será herdado por Pérola no Livro 4.',
+        wanted: { bounty: '380 Moedas de Ouro', alias: '"O Velho Urso de Yavanna"', rumor: 'Corta na espada e limpa o caminho no chumbo da escopeta.', reaction: '— "Desde que deixem minha filha em paz, não gasto cartucho."' },
+        official: { title: 'Veterano de Yavanna', est: 'Força Estimada: 220 a 280 pts' }
+      },
+      helio: {
+        id: 'helio', name: 'HÉLIO', tier: 'Classe B+', role: 'Assassino AD • Curto Alcance', diff: '7.5 / 10',
+        ref: 'Furtividade Letal, Leitura Fria & Adaga da Honra de Yavanna',
+        age: '49 anos', height: '1,85 m',
+        stats: { forca: 180, destreza: 310, vigor: 190, percepcao: 340, ene: 200 },
+        phys: 'Cabelos e barba negros longos, grande cicatriz avermelhada no lado esquerdo do rosto, físico fibroso.',
+        lore: 'Irmão ácido e rancoroso de Martinus, mas profundamente ligado à sobrinha Pérola. Único que vigia Marx em silêncio absoluto. Lidera um clã na transição do Livro 3/4.',
+        wanted: { bounty: '490 Moedas de Ouro', alias: '"A Cicatriz Silenciosa"', rumor: 'Nunca dorme e corta gargantas antes da vela apagar.', reaction: '— "Queimem esse papel."' },
+        official: { title: 'Assassino Condecorado de Yavanna', est: 'Letalidade: 290 a 350 pts' }
+      },
+      thorgar: {
+        id: 'thorgar', name: 'THORGAR', tier: 'Classe A', role: 'Tanque AD • Curto Alcance', diff: '6.0 / 10',
+        ref: 'Inspiração: Sion (LoL) — Golpes Carregados Posicionais & Avanço Colossal',
+        age: '~35 anos', height: '2,25 m',
+        stats: { forca: 480, destreza: 110, vigor: 510, percepcao: 160, ene: 190 },
+        phys: 'Colosso mudo e o membro fisicamente mais forte dos "Cães de Fálaris".',
+        lore: 'Comunica-se por gestos e murmúrios graves, sendo a consciência prudente do bando de Ari.',
+        wanted: { bounty: '720 Moedas de Ouro', alias: '"A Muralha Muda de Fálaris"', rumor: 'Derruba portões de carvalho no ombro.', reaction: '— "..." (Thorgar apenas balança a cabeça em silêncio).' },
+        official: { title: 'Vanguarda dos Cães de Fálaris', est: 'Força Bruta: 450 a 520 pts' }
+      },
+      horseman: {
+        id: 'horseman', name: 'HORSEMAN FIGUEIREDO', tier: 'Classe A', role: 'Lutador & Tanque AD • Curto/Médio', diff: '6.0 / 10',
+        ref: 'Inspiração: Nasus (LoL) — Arma Base: Clava Pesada com Acúmulo Contínuo de Stacks',
+        age: 'Em definição', height: '1,96 m',
+        stats: { forca: 360, destreza: 160, vigor: 410, percepcao: 200, ene: 270 },
+        phys: 'Porte imponente, empunha uma Clava maciça capaz de esmagar armaduras de Grau 4 e 5.',
+        lore: 'Personagem de destaque cuja pressão em combate cresce exponencialmente a cada impacto acumulado na clava.',
+        wanted: { bounty: '780 Moedas de Ouro', alias: '"O Juiz da Clava"', rumor: 'Quanto mais a luta dura, mais pesada a clava dele fica.', reaction: '— "Mais um golpe para a conta."' },
+        official: { title: 'Combatente de Clava Pesada', est: 'Escalonamento: Ilimitado em combate longo' }
+      },
+      alyssa: {
+        id: 'alyssa', name: 'ALYSSA BRANDO', tier: 'Classe S-', role: 'Conjuradora & Espadachim AP • Curto/Médio', diff: '8.0 / 10',
+        ref: 'Inspiração: Gaara (Naruto) c/ Sangue + Espada — Ondas/Escudos de Sangue Fluido & Cortes',
+        age: '26–27 anos aparentes', height: '1,74 m',
+        stats: { forca: 290, destreza: 340, vigor: 350, percepcao: 310, ene: 470 },
+        phys: 'Albina de olhos e batom vermelhos, cabelos brancos, unhas de 3cm, Armadura Negra do Norte.',
+        lore: 'Filha mais velha de Dario e casada com a irmã Mikaela (sua única prioridade é salvar a vida de Mikaela).',
+        wanted: { bounty: 'N/A (Nobreza Imperial)', alias: '"A Maré Rubra do Norte"', rumor: 'Luta cercada por ondas vivas de sangue que defendem e cortam junto com sua espada.', reaction: '— "Não encostem na Mikaela."' },
+        official: { title: 'Cavaleira Real do Império do Norte', est: 'Poder Sanguíneo: 450+ pts' }
+      },
+      imperatriz_norte: {
+        id: 'imperatriz_norte', name: 'IMPERATRIZ DO NORTE', tier: 'Classe S+', role: 'Conjuradora AP • Médio/Longo Alcance', diff: '8.5 / 10',
+        ref: 'Arma & Poder Principal: Conjuração do Dragão de Jade Feito de Sangue Cristalizado',
+        age: '~45 anos aparentes', height: '1,82 m',
+        stats: { forca: 240, destreza: 290, vigor: 380, percepcao: 420, ene: 640 },
+        phys: 'Beleza imperial fria e imponente; único refúgio emocional onde Mikaela chora.',
+        lore: 'Esposa de Dario Brando. Seu poder de condensar sangue em um colossal Dragão de Jade translúcido é um dos motivos da direção gráfica de alta nitidez do jogo.',
+        wanted: { bounty: 'Incalculável', alias: '"A Soberana do Dragão de Jade"', rumor: 'Seu sangue cristaliza em jade vivo capaz de engolir batalhões.', reaction: '— "O Norte não se curva."' },
+        official: { title: 'Imperatriz Consorte do Norte', est: 'Potência Espiritual: 600 a 750 pts' }
+      },
+      hadrya: {
+        id: 'hadrya', name: 'RAINHA HADRYA', tier: 'Classe S+', role: 'Tanque & Conjuradora AP • Curto/Médio/Longo', diff: '7.5 / 10',
+        ref: 'Inspiração: Nero (Devil May Cry 4) — Combate Brutal de Asas, Agarrões & Magia Pesada',
+        age: '~210 anos (Em Reforma Visual)', height: '2,30 m',
+        stats: { forca: 580, destreza: 360, vigor: 610, percepcao: 400, ene: 680 },
+        phys: 'Em reformulação profunda pelo autor para se adequar perfeitamente à nova estética séria do RPG.',
+        lore: 'Governante do Reino do Sol Poente. Revela sua face cruel no final do Livro 3.',
+        wanted: { bounty: 'Soberana Real', alias: '"A Rainha do Sol Poente"', rumor: 'Proibiu por lei qualquer réplica do lendário Travesseiro do Vicent.', reaction: '— "Tragam a cabeça de quem espalhou esse boato."' },
+        official: { title: 'Soberana Suprema do Sol Poente', est: 'Poder Estimado: 650 a 820 pts' }
+      },
+      marx: {
+        id: 'marx', name: 'MARX (VILÃO FINAL)', tier: 'Classe ??? ➔ Z', role: 'NPC do Acampamento ➔ Conjurador Cósmico Final', diff: '10 / 10 (Forma Final)',
+        ref: 'Persuasão de Espíritos, Mudança de Nomes no Cosmos & A Dança de Gehenna (Homo-Deus)',
+        age: 'Alterna entre 3 Idades', height: '1,79 m',
+        stats: { forca: 110, destreza: 250, vigor: 300, percepcao: 999, ene: 999 },
+        phys: 'Alterna entre velho bêbado de cabelo branco, adulto de barba preta/óculos e jovem ruivo boêmio.',
+        lore: 'Finge ser um bêbado peso-morto no grupo de Samira (entregando missões no jogo), mas é o estrategista da 2ª Guerra, responsável pelo destino pior que a morte de Marlona, criador do Homo-Deus e o Vilão Final que unifica a Teia no último capítulo.',
+        wanted: { bounty: '10 Moedas (Como Bêbado)', alias: '"O Homem Mais Inteligente do Mundo"', rumor: 'Deve cerveja em todas as tavernas a 40 minutos da capital.', reaction: '— "Hic... alguém tem uma moeda pra inteirar a caneca?"' },
+        official: { title: 'Incógnita Cósmica (Único Alterador de Nomes)', est: 'Periculosidade Real: ABSOLUTA' }
+      },
+      cartola: {
+        id: 'cartola', name: 'O CARTOLA', tier: 'Classe S-', role: 'Conjurador Tático de Portais-Réplica', diff: '8.5 / 10',
+        ref: 'Clones que funcionam como Portais Dimensionais (Golpear o clone devolve o golpe pelas suas costas)',
+        age: 'Desconhecida', height: '1,95 m',
+        stats: { forca: 190, destreza: 360, vigor: 280, percepcao: 410, ene: 520 },
+        phys: 'Smoking branco impecável, gravata-borboleta de caveira, luvas brancas com dedos extras e um coro de cabeças brancas sem olhos rasgadas apenas por bocas sorridentes.',
+        lore: 'Líder da organização "Os Cartolas" (adaptado de Wild para Wid).',
+        wanted: { bounty: '1.400 Moedas de Ouro', alias: '"O Maestro sem Olhos"', rumor: 'Nunca ataque o sorriso dele de frente; sua espada sairá na sua própria nuca.', reaction: '— "HAHAHAHAHA!" (Todas as oito bocas riem em uníssono).' },
+        official: { title: 'Chefe do Sindicato dos Cartolas', est: 'Controle Espacial: 500+ pts' }
+      }
+    };
+
+    // =========================================================================
+    // MÓDULO 3: CATÁLOGO DE ARMAS, CORRENTES, LOJA, FORJA E MAPA
+    // =========================================================================
+    const WEAPONS_V4 = {
+      adagas_perola: {
+        id: 'adagas_perola', name: 'ADAGAS EM CORRENTES DE 7M & LANÇA DRACÔNICA', tier: 'A+', owner: 'Pérola Perona (Livro 4)',
+        fixed: [{ k: 'Alcance Correntes', v: '7,0 metros' }, { k: 'Empunhadura', v: '1 Braço + Chutes' }, { k: 'Peso', v: '3,8 kg + 8,5 kg' }, { k: 'Runa', v: 'Verde de Dragão' }],
+        hex: [{ l: 'Mobilidade', v: 98 }, { l: 'Exigência Técnica', v: 96 }, { l: 'Controle Área', v: 90 }, { l: 'Letalidade', v: 93 }, { l: 'Furtividade', v: 85 }, { l: 'Defesa', v: 35 }],
+        bars: [{ n: 'Velocidade de Teleporte & Tração', p: 690 }, { n: 'Perfuração Elemental', p: 540 }, { n: 'Redirecionamento Aéreo', p: 420 }],
+        desc: 'Mesmo após perder o braço esquerdo no Livro 4, Pérola controla múltiplas adagas presas a correntes de 7m usando o braço direito, chutes acrobáticos e teleporte instantâneo.'
+      },
+      grilhoes_newton: {
+        id: 'grilhoes_newton', name: 'GRILHÕES DE RESSONÂNCIA CINÉTICA (LEI DE NEWTON)', tier: 'S', owner: '1º Lugar das 11 Correntes',
+        fixed: [{ k: 'Comprimento', v: '14,0 metros' }, { k: 'Peso', v: '5,0 kg' }, { k: 'Transmissão', v: '100% Vetorial' }, { k: 'Velocidade Onda', v: '340 m/s' }],
+        hex: [{ l: 'Sinergia Aliado', v: 100 }, { l: 'Letalidade', v: 98 }, { l: 'Anula Esquiva', v: 95 }, { l: 'Alcance', v: 90 }, { l: 'Dano Solo', v: 50 }, { l: 'Silêncio', v: 60 }],
+        bars: [{ n: 'Transferência de Impacto (Ponta A ➔ B)', p: 960 }, { n: 'Tensão de Ruptura', p: 710 }, { n: 'Controle de Membros', p: 480 }],
+        desc: 'Bater na ponta A parada no chão envia 100% da força instantaneamente pelos elos imóveis para explodir na ponta B amarrada ao tornozelo do inimigo.'
+      },
+      manopla_alma: {
+        id: 'manopla_alma', name: 'MANOPLA DA ALMA (PERSPECTIVA MONOCULAR)', tier: 'SS-', owner: 'Topo do Arsenal',
+        fixed: [{ k: 'Massa Espiritual', v: '2 Toneladas (Fixo)' }, { k: 'Peso Manopla', v: '3,5 kg' }, { k: 'Requisito', v: 'Fechar 1 Olho' }, { k: 'Risco', v: 'Ponto Cego Frontal' }],
+        hex: [{ l: 'Dano Verdadeiro', v: 99 }, { l: 'Controle Área', v: 96 }, { l: 'Complexidade', v: 95 }, { l: 'Alcance Óptico', v: 92 }, { l: 'Defesa', v: 40 }, { l: 'Visão', v: 20 }],
+        bars: [{ n: 'Compressão Microscópica (Curta Distância)', p: 980 }, { n: 'Escala Colossal (Longa Distância)', p: 820 }, { n: 'Estabilidade Óptica', p: 390 }],
+        desc: 'Exige fechar 1 olho. De perto, comprime 2 toneladas num ponto minúsculo de Dano Verdadeiro; colada ao rosto, projeta uma mão do tamanho de um quarteirão, mas tampa sua visão.'
+      },
+      balanca_vinica: {
+        id: 'balanca_vinica', name: 'BALANÇA ANATÔMICA DAS VÍNICAS', tier: 'B+', owner: 'Linhagem Vínica (Sol Poente)',
+        fixed: [{ k: 'Distância Leitura', v: '2 cm da Pele' }, { k: 'Busto Vínico', v: '109cm a 130cm+' }, { k: 'Temperatura', v: '39,5 °C' }, { k: 'Gestação', v: '2 Meses' }],
+        hex: [{ l: 'Domínio Ouro', v: 100 }, { l: 'Precisão', v: 100 }, { l: 'Sedução', v: 98 }, { l: 'Maturação', v: 96 }, { l: 'Combate', v: 5 }, { l: 'Status', v: 95 }],
+        bars: [{ n: 'Multiplicador de Preço (Vulva / Monte de Vênus)', p: 940 }, { n: 'Aferição de Densidade (Seios & Nádegas)', p: 760 }, { n: 'Controle sobre o Cliente', p: 610 }],
+        desc: 'Calcula por aproximação a massa e a densidade de maturação dos seios, nádegas, mamilos e da vulva protuberante das Vínicas, precificando cada região em moedas de ouro.'
+      },
+      espada_fuso: {
+        id: 'espada_fuso', name: 'ESPADA DO FUSO ATRASADO', tier: 'A+', owner: '10º Lugar do Arsenal Tático',
+        fixed: [{ k: 'Dano no Corte', v: '0 (Suspenso)' }, { k: 'Gatilho', v: 'Guardar na Bainha' }, { k: 'Peso', v: '1,3 kg' }, { k: 'Tipo Dano', v: 'Físico + Real' }],
+        hex: [{ l: 'Explosão (Burst)', v: 97 }, { l: 'Velocidade', v: 88 }, { l: 'Psicológico', v: 94 }, { l: 'Combo', v: 92 }, { l: 'Impacto Hora', v: 10 }, { l: 'Defesa', v: 60 }],
+        bars: [{ n: 'Acúmulo de Fendas Espaciais', p: 740 }, { n: 'Letalidade no Click da Bainha', p: 880 }, { n: 'Velocidade de Desembainhar', p: 510 }],
+        desc: 'Nenhum corte causa dano quando atinge; as fendas ficam suspensas no ar e explodem todas simultaneamente no milissegundo em que a lâmina faz *click* na bainha.'
+      }
+    };
+
+    const SHOP_CATEGORIES = [
+      { id: 'armas', name: '1. Armas (Lâminas, Foices, Correntes)', items: [
+        { name: 'Agulhão do Compasso Cego [Tier B]', cost: 240, tip: 'Trava o raio circular do inimigo enquanto seu pé de trás permanecer plantado.' },
+        { name: 'Chakram da Órbita Faminta [Tier B+]', cost: 290, tip: 'Gira em órbita ao seu redor dobrando de velocidade a cada volta.' },
+        { name: 'Bainha da Queda Livre [Tier B]', cost: 180, tip: '+5kg de impacto virtual a cada 60 segundos sem sacar a espada.' }
+      ]},
+      { id: 'armaduras', name: '2. Armaduras (Elmos, Braceletes, Gargantilhas)', items: [
+        { name: 'Couraça de Chumbo Grau 4 (Treino de Sobrepeso)', cost: 310, tip: 'Reduz Destreza imediata pelo peso extremo, mas acelera ganho permanente de Força.' },
+        { name: 'Gargantilha & Braceletes de Aço Negro (Grau 3)', cost: 220, tip: 'Proteção vital leve sem comprometer mobilidade acrobática.' },
+        { name: 'Faixas do Lutador [Tier C+]', cost: 120, tip: 'Impede que os ossos das mãos e pulsos quebrem ao socar aço.' }
+      ]},
+      { id: 'roupas', name: '3. Roupas Comuns & Joias Vínicas', items: [
+        { name: 'Conjunto de Correntes Douradas Vínicas (Quadril & Busto)', cost: 350, tip: 'Moldura em V com pedrarias que destaca o corpo sem cobrir a pele.' },
+        { name: 'Sobretudo Escuro de Viagem (Estilo Yavanna)', cost: 95, tip: 'Vestimenta civil resistente ao frio e à chuva.' }
+      ]},
+      { id: 'habilidades', name: '4. Manuais de Habilidades & Ocultismo', items: [
+        { name: 'Tratado de Caligrafia Futhark (Ruptura Angular)', cost: 400, tip: 'Ensina poses iniciais de traço reto para quebrar escudos.' },
+        { name: 'Pergaminho: Passo Fantasma [Tier C]', cost: 160, tip: 'Deslocamento curto instantâneo para micro-espaçamento.' }
+      ]},
+      { id: 'comida', name: '5. Comida, Líquidos & Bebidas', items: [
+        { name: 'Cerveja com Brinde "Ursinhos Felizes!"', cost: 15, tip: 'Bebida barata de taverna; acompanha pelúcia guardiã para menores de 18 anos.' },
+        { name: 'Vinho de Maturação do Sol Poente', cost: 45, tip: 'Recupera fôlego e alivia tensão muscular.' }
+      ]},
+      { id: 'pocoes', name: '6. Poções & Alquimia', items: [
+        { name: 'Extrato de Sangue Frio (Cachimbo de Vidro)', cost: 110, tip: 'Reduz assinatura térmica e cristaliza a fumaça exalada.' }
+      ]},
+      { id: 'municao', name: '7. Munição & Projéteis', items: [
+        { name: 'Pente de Obsidiana Azul (5 Cartuchos)', cost: 85, tip: 'Munição de alta penetração espiritual.' },
+        { name: 'Moedas Polarizadas da Arma do Destino (x6)', cost: 130, tip: 'Cria cone magnético de 50cm no ar para ricochete crítico.' }
+      ]},
+      { id: 'gerais', name: '8. Itens Gerais & Utilitários', items: [
+        { name: 'Lanterna de Sebo de Enforcado [Tier B-]', cost: 140, tip: 'Torna a sombra do inimigo viscosa como piche.' },
+        { name: 'Óculos da Adinamia [Tier A-]', cost: 480, tip: 'Iguala a percepção do alvo à sua (Exige Destreza D- para anular esquiva inimiga).' }
+      ]}
+    ];
+
+    const MAP_NODES = {
+      imperio_norte: {
+        title: 'IMPÉRIO DO NORTE (DOMÍNIO DE DARIO BRANDO)',
+        scale: 'Escala Insula: 0.8 (Militar: Extrema)',
+        desc: 'O maior e mais militarizado império da Insula Terrena. Expandem sem freio porque não possuem predadores naturais nas terras conhecidas. Governado por Dario Brando, a Imperatriz (dona do Dragão de Jade de Sangue) e as irmãs casadas Alyssa e Mikaela.',
+        actions: ['Inspecionar Fronteira Gelada', 'Ver Dossiê da Família Brando', 'Simular Clima: Aurora Boreal no Palco 3D']
+      },
+      nakrov: {
+        title: 'PONTE-MURALHA NAKROV (1H A LESTE DO NORTE)',
+        scale: 'Fronteira com o Mar Estrelado [Escala 5.0]',
+        desc: 'A estrutura mais resistente já construída na Insula Terrena, erguida sobre o Mar Estrelado na Corrida Armamentista para alcançar Sunacra. Quando avistaram o continente além do gelo escuro, uma criatura saltou do mar sem fundo e arrancou metade da ponte numa única mordida.',
+        actions: ['Examinar Ruptura da Mordida', 'Medir Gravidade de Sucção do Mar Estrelado']
+      },
+      yavanna: {
+        title: 'REINO YAVANNA & VILA CASCAVEL',
+        scale: 'Escala 0.8 • Pós-Guerra do Eclipse',
+        desc: 'Reino empobrecido pela 3ª Guerra do Eclipse Lunar. Teve sua Muralha Leste financiada por Samira. Ao norte fica a Vila Cascavel, onde Alcyone encontrou a pequena Margarita em Fevereiro de 251.',
+        actions: ['Visitar Muralha Leste', 'Consultar Mural de Cartazes de Procurado']
+      },
+      kairo: {
+        title: 'ÁRVORE KAIRO ("A ÁRVORE DE GEHENNA")',
+        scale: 'A 2 Dias de Yavanna • Mistério Oculto',
+        desc: 'Gera frutos, água e conversa mentalmente com os habitantes locais dando conforto sobre-humano. Chamada por forasteiros de Árvore de Gehenna — plantada por alguém tão desprezível que nem o inferno aceitaria sua alma (ligada ao "Homem Mais Inteligente do Mundo", Marx).',
+        actions: ['Ouvir Sussurros Botânicos', 'Investigar Raízes de Gehenna']
+      },
+      sol_poente: {
+        title: 'REINO DO SOL POENTE, ROSEWOOD & CABANA DO MARX',
+        scale: 'Região Quente • 87% População Feminina',
+        desc: 'Capital boêmia cujo mercado de luxo foi dominado pelas Vínicas. A 40 minutos a cavalo na floresta fica a Cabana do Marx (capa do penúltimo livro). Em área isolada fica o Internato Feminino Rosewood, construído sobre centenas de andares subterrâneos que tentavam escavar até Gehenna.',
+        actions: ['Explorar Subterrâneos de Rosewood', 'Visitar Distrito das Vínicas', 'Ir à Cabana do Marx na Floresta']
+      },
+      mares_dluma: {
+        title: 'MARES D\'LUMA (CIDADE DAS PEDRAS FLUTUANTES)',
+        scale: 'Sudeste do Sol Poente • Habitat dos Íluns',
+        desc: 'A cidade mais bela da Insula Terrena. No fundo do mar vivem as linhagens dos Íluns (Maré Primordial [Ágara], Lava, Sargasso e Coral). No alto, suas rochas flutuantes ultrapassam o limite do céu sem serem atacadas pelas criaturas do Elysium.',
+        actions: ['Subir às Rochas Flutuantes', 'Contatar Ágara nas Estruturas Submersas']
+      },
+      drakoria: {
+        title: 'REINO DE DRAKÓRIA & TORRE DE ROI CASTA',
+        scale: '1 Mês por Campos Floridos • Costa da Krakena',
+        desc: 'Governado pela Rainha Kayda e Príncipe Fredd. Sede da Academia de Assassinos Lacei (e palco da futura explosão do Palácio por Pérola no Livro 4). A oeste fica a Torre de Roi Casta, esmagada no passado por uma única pata do tamanho de uma cidade que desceu das nuvens do Elysium.',
+        actions: ['Entrar no Coliseu de Roi Casta', 'Visitar Academia Lacei', 'Descer à Gruta Submersa da Krakena']
+      },
+      garratlantis: {
+        title: 'GARRATLANTIS (HOMENS-URSOS) & ALEAXTIS (SAHUAGINS)',
+        scale: 'Litoral Leste • Zona de Guerra Costeira',
+        desc: 'Porto pesqueiro do Príncipe Cronpa, devastado pós-Eclipse pelo ataque marítimo de Aleaxtis e pelo desaparecimento misterioso de Chi Yang e de todos os Cavaleiros de Ouro.',
+        actions: ['Investigar Sumiço dos Cavaleiros de Ouro', 'Patrulhar Costa Leste']
+      },
+      onibaba_lacamatrias: {
+        title: 'VALE DE ONIBABA (10 KM) & RUÍNAS DE LACAMATRIAS',
+        scale: 'Monumentos Ancestrais & Cidade Vazia',
+        desc: 'Abriga a estátua petrificada de 10km de Onibaba (que esconde uma arma geradora de poder atrás das costas enquanto aponta acusadoramente para o horizonte) e a metrópole vazia de Lacamatrias, de onde Emaalov e Edyr fugiram antes do ritual final e onde vivem 140 espécies desconhecidas.',
+        actions: ['Seguir a Direção do Dedo de Onibaba', 'Inspecionar Praça Vazia de Lacamatrias']
+      }
+    };
+
+    // =========================================================================
+    // MÓDULO 4: ESTADO DO MOTOR & CONTROLES GERAIS
+    // =========================================================================
+    const state = {
+      tab: 'GAME',
+      charId: 'samira',
+      charDocView: 'full', // 'full' | 'wanted' | 'official'
+      invSub: 'BAG',
+      weaponId: 'adagas_perola',
+      eneZone: 'OLHOS',
+      danceWords: [],
+      showMath: true,
+      shopCat: 'armas',
+      mapNode: 'sol_poente',
+      bookVol: 'vol1',
+      gold: 540,
+      stacks: 0,
+      paused: false,
+      weather: 'aurora',
+      camMode: 'perspective3p',
+      playerPos: { x: 0, z: 2.5, rotY: Math.PI },
+      enemyPos: { x: 0, z: 0 },
+      targetHp: 100,
+      ammoStock: { azul: 4, branca: 3, carmesim: 5, purpura: 2, negra: 1, obsidiana: 10 }
+    };
+
+    // Sintetizador WebAudio (Feedback do Stack estilo Coração de Aço)
+    let actx = null;
+    function sfx(type) {
+      try {
+        if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+        const now = actx.currentTime;
+        const osc = actx.createOscillator();
+        const g = actx.createGain();
+        if (type === 'stack') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(510, now);
+          osc.frequency.exponentialRampToValueAtTime(75, now + 0.38);
+          g.gain.setValueAtTime(0.42, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+        } else {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(720, now);
+          osc.frequency.exponentialRampToValueAtTime(280, now + 0.14);
+          g.gain.setValueAtTime(0.15, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        }
+        osc.connect(g); g.connect(actx.destination);
+        osc.start(now); osc.stop(now + 0.4);
+      } catch (e) {}
+    }
+
+    // Tooltips Flutuantes
+    function showTooltip(e, title, tag, body, math = '') {
+      const tt = document.getElementById('global-tooltip');
+      document.getElementById('tt-title').textContent = title;
+      document.getElementById('tt-tag').textContent = tag;
+      document.getElementById('tt-body').innerHTML = body;
+      document.getElementById('tt-math').innerHTML = math;
+      tt.classList.remove('hidden');
+      moveTooltip(e);
+    }
+    function moveTooltip(e) {
+      const tt = document.getElementById('global-tooltip');
+      const x = Math.min(window.innerWidth - 340, e.clientX + 16);
+      const y = Math.min(window.innerHeight - 180, e.clientY + 16);
+      tt.style.left = `${x}px`;
+      tt.style.top = `${y}px`;
+    }
+    function hideTooltip() {
+      document.getElementById('global-tooltip').classList.add('hidden');
+    }
+
+    // Navegação de Abas
+    function openTab(tKey) {
+      state.tab = tKey;
+      ['GAME', 'CHAR', 'INV', 'ENE', 'FORGE', 'MAP', 'SHOP', 'BOOK'].forEach(k => {
+        document.getElementById(`view-${k}`).classList.toggle('hidden', k !== tKey);
+        const btn = document.getElementById(`tab-${k}`);
+        if (k === tKey) btn.classList.add('active');
+        else btn.classList.remove('active');
+      });
+      if (tKey === 'GAME') setTimeout(resizeWebGL, 40);
+    }
+
+    // =========================================================================
+    // MÓDULO 5: PALCO 3D WEBGL COM LOCOMOÇÃO WASD, MANEQUIM ARTICULADO & CLIMA
+    // =========================================================================
+    let scene, camera, renderer, playerGroup, leftLeg, rightLeg, leftArm, rightArm, enemyGroup, rainSystem, auroraMesh;
+    const keysPressed = {};
+
+    function initWebGL() {
+      const container = document.getElementById('webgl-stage');
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x060b14);
+      scene.fog = new THREE.FogExp2(0x060b14, 0.032);
+
+      camera = new THREE.PerspectiveCamera(60, container.clientWidth / container.clientHeight, 0.1, 150);
+      // Alta Nitidez Nativa (Sem filtro pixelado de PS1!)
+      renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      container.appendChild(renderer.domElement);
+
+      // Luzes
+      const amb = new THREE.AmbientLight(0x64748b, 0.85);
+      amb.name = 'ambLight';
+      scene.add(amb);
+
+      const dir = new THREE.DirectionalLight(0xe2e8f0, 1.35);
+      dir.position.set(14, 24, 12);
+      dir.castShadow = true;
+      dir.name = 'dirLight';
+      scene.add(dir);
+
+      // Piso Semi-Aberto com Reflexo Sutil
+      const groundMat = new THREE.MeshStandardMaterial({ color: 0x121924, roughness: 0.6, metalness: 0.2 });
+      const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), groundMat);
+      ground.rotation.x = -Math.PI / 2;
+      ground.receiveShadow = true;
+      ground.name = 'groundMesh';
+      scene.add(ground);
+
+      const grid = new THREE.GridHelper(60, 60, 0x2b3744, 0x151e29);
+      grid.position.y = 0.01;
+      scene.add(grid);
+
+      // Arquitetura do Cenário (Colunas e Torre Vertical para Perspectiva de 3 Pontos)
+      const pillarMat = new THREE.MeshStandardMaterial({ color: 0x1e2633, roughness: 0.8 });
+      [[-5, -4], [5, -4], [-5, 4], [5, 4]].forEach(([px, pz]) => {
+        const p = new THREE.Mesh(new THREE.BoxGeometry(1.1, 7, 1.1), pillarMat);
+        p.position.set(px, 3.5, pz);
+        p.castShadow = true;
+        scene.add(p);
+      });
+
+      // Aurora Boreal / Luz do Elysium no Céu
+      const auroraGeo = new THREE.PlaneGeometry(55, 14, 16, 4);
+      const auroraMat = new THREE.MeshBasicMaterial({ color: 0x10b981, side: THREE.DoubleSide, transparent: true, opacity: 0.25, wireframe: false });
+      auroraMesh = new THREE.Mesh(auroraGeo, auroraMat);
+      auroraMesh.position.set(0, 18, -22);
+      scene.add(auroraMesh);
+
+      // Partículas Climáticas (Neve / Chuva de Sangue / Pétalas)
+      const partGeo = new THREE.BufferGeometry();
+      const pts = [];
+      for (let i = 0; i < 600; i++) {
+        pts.push((Math.random() - 0.5) * 40, Math.random() * 22, (Math.random() - 0.5) * 40);
+      }
+      partGeo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+      const partMat = new THREE.PointsMaterial({ color: 0x7dd3fc, size: 0.14, transparent: true, opacity: 0.7 });
+      rainSystem = new THREE.Points(partGeo, partMat);
+      scene.add(rainSystem);
+
+      // MANEQUIM 3D ARTICULADO DO JOGADOR (Cabeça, Tronco, Braços, Pernas, Capa e Arma)
+      playerGroup = new THREE.Group();
+      const armorMat = new THREE.MeshStandardMaterial({ color: 0xCEA17A, metalness: 0.6, roughness: 0.3 });
+      const darkMat = new THREE.MeshStandardMaterial({ color: 0x17202c, roughness: 0.7 });
+
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.95, 0.38), darkMat);
+      torso.position.y = 1.25;
+      torso.castShadow = true;
+      playerGroup.add(torso);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 16), armorMat);
+      head.position.y = 1.98;
+      playerGroup.add(head);
+
+      leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.75, 0.2), armorMat);
+      leftArm.position.set(-0.48, 1.25, 0);
+      playerGroup.add(leftArm);
+
+      rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.75, 0.2), armorMat);
+      rightArm.position.set(0.48, 1.25, 0);
+      // Arma acoplada à mão direita
+      const sword = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.1, 1.6), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+      sword.position.set(0, -0.25, 0.75);
+      rightArm.add(sword);
+      playerGroup.add(rightArm);
+
+      leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.8, 0.24), darkMat);
+      leftLeg.position.set(-0.18, 0.4, 0);
+      playerGroup.add(leftLeg);
+
+      rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.8, 0.24), darkMat);
+      rightLeg.position.set(0.18, 0.4, 0);
+      playerGroup.add(rightLeg);
+
+      scene.add(playerGroup);
+
+      // ALVO INIMIGO / ENTIDADE NO CENTRO
+      enemyGroup = new THREE.Group();
+      const eMat = new THREE.MeshStandardMaterial({ color: 0x680E2C, metalness: 0.5, roughness: 0.4 });
+      const eTorso = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 2.0, 8), eMat);
+      eTorso.position.y = 1.0;
+      enemyGroup.add(eTorso);
+      // Auréola de Espinhos (Ref: Ganki Arcaico Imagem 7)
+      const halo = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.04, 8, 24), new THREE.MeshBasicMaterial({ color: 0xf43f5e }));
+      halo.position.set(0, 2.25, 0);
+      enemyGroup.add(halo);
+      scene.add(enemyGroup);
+
+      // Eventos de Teclado (WASD, Espaço e ESC p/ Pausa)
+      window.addEventListener('keydown', (e) => {
+        const k = e.key.toLowerCase();
+        keysPressed[k] = true;
+        if (e.key === 'Escape' && state.tab === 'GAME') {
+          toggleGameplayPause();
+        }
+        if (e.key === ' ' && state.tab === 'GAME' && !state.paused) {
+          // Passo Fantasma (Dash rápido na direção atual)
+          state.playerPos.x += Math.sin(state.playerPos.rotY) * 1.4;
+          state.playerPos.z += Math.cos(state.playerPos.rotY) * 1.4;
+          sfx('slide');
+        }
+      });
+      window.addEventListener('keyup', (e) => {
+        keysPressed[e.key.toLowerCase()] = false;
+      });
+      window.addEventListener('resize', resizeWebGL);
+
+      animateWebGL();
+    }
+
+    function setWorldWeather(wType) {
+      state.weather = wType;
+      ['aurora', 'sunny', 'eclipse', 'sunacra'].forEach(k => {
+        document.getElementById(`wbtn-${k}`).className = k === wType
+          ? 'px-2 py-1 bg-lux-crimson border border-lux-gold text-white font-bold'
+          : 'px-2 py-1 bg-black/80 border border-lux-slate text-gray-300';
+      });
+      const ground = scene.getObjectByName('groundMesh');
+      const dir = scene.getObjectByName('dirLight');
+
+      if (wType === 'aurora') {
+        scene.background.setHex(0x060b14);
+        scene.fog.color.setHex(0x060b14);
+        auroraMesh.visible = true;
+        auroraMesh.material.color.setHex(0x10b981);
+        rainSystem.material.color.setHex(0xe2e8f0);
+        ground.material.color.setHex(0x121924);
+        ground.material.metalness = 0.2;
+      } else if (wType === 'sunny') {
+        scene.background.setHex(0x1e3a5f);
+        scene.fog.color.setHex(0x1e3a5f);
+        auroraMesh.visible = false;
+        dir.color.setHex(0xfef08a);
+        rainSystem.material.color.setHex(0xfef08a); // Pétalas ao vento
+        ground.material.color.setHex(0x1e3323);
+        ground.material.metalness = 0.1;
+      } else if (wType === 'eclipse') {
+        scene.background.setHex(0x180408);
+        scene.fog.color.setHex(0x180408);
+        auroraMesh.visible = true;
+        auroraMesh.material.color.setHex(0xdc2626);
+        dir.color.setHex(0xf43f5e);
+        rainSystem.material.color.setHex(0xdc2626); // Chuva de Sangue!
+        ground.material.color.setHex(0x1f090d);
+      } else if (wType === 'sunacra') {
+        // Gelo Vibrante: Céu em escuridão absoluta e rochas que refletem como espelho!
+        scene.background.setHex(0x010204);
+        scene.fog.color.setHex(0x010204);
+        auroraMesh.visible = false;
+        dir.color.setHex(0x38bdf8);
+        rainSystem.material.color.setHex(0x38bdf8);
+        ground.material.color.setHex(0x0b131e);
+        ground.material.metalness = 0.85;
+        ground.material.roughness = 0.15;
+      }
+    }
+
+    function set3DCamera(cMode) {
+      state.camMode = cMode;
+      ['exploration', 'perspective3p', 'duel'].forEach(m => {
+        document.getElementById(`cam-${m}`).className = m === cMode
+          ? 'px-2 py-1 bg-lux-gold text-black font-bold'
+          : 'px-2 py-1 bg-black/80 border border-lux-slate text-gray-300';
+      });
+    }
+
+    function toggleGameplayPause() {
+      if (state.tab !== 'GAME') return;
+      state.paused = !state.paused;
+      document.getElementById('gameplay-pause-overlay').classList.toggle('hidden', !state.paused);
+    }
+
+    function reset3DPosition() {
+      state.playerPos = { x: 0, z: 2.5, rotY: Math.PI };
+      if (state.paused) toggleGameplayPause();
+    }
+
+    function resizeWebGL() {
+      const box = document.getElementById('webgl-stage');
+      if (!box || !renderer || box.clientWidth === 0) return;
+      camera.aspect = box.clientWidth / box.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(box.clientWidth, box.clientHeight);
+    }
+
+    function animateWebGL() {
+      requestAnimationFrame(animateWebGL);
+      if (state.paused || state.tab !== 'GAME') return;
+
+      const t = performance.now() * 0.005;
+      let moving = false;
+      const speed = 0.075;
+
+      // Controle de Locomoção Real em W, A, S, D
+      if (keysPressed['w']) { state.playerPos.z -= speed; state.playerPos.rotY = Math.PI; moving = true; }
+      if (keysPressed['s']) { state.playerPos.z += speed; state.playerPos.rotY = 0; moving = true; }
+      if (keysPressed['a']) { state.playerPos.x -= speed; state.playerPos.rotY = -Math.PI / 2; moving = true; }
+      if (keysPressed['d']) { state.playerPos.x += speed; state.playerPos.rotY = Math.PI / 2; moving = true; }
+
+      playerGroup.position.set(state.playerPos.x, 0, state.playerPos.z);
+      playerGroup.rotation.y = state.playerPos.rotY;
+
+      // Animação dos Membros do Manequim ao Andar
+      if (moving) {
+        leftLeg.rotation.x = Math.sin(t * 2.5) * 0.55;
+        rightLeg.rotation.x = -Math.sin(t * 2.5) * 0.55;
+        leftArm.rotation.x = -Math.sin(t * 2.5) * 0.45;
+        rightArm.rotation.x = Math.sin(t * 2.5) * 0.45;
+        document.getElementById('uf-coords').textContent = `X: ${state.playerPos.x.toFixed(1)} | Z: ${state.playerPos.z.toFixed(1)}`;
+      } else {
+        leftLeg.rotation.x = 0; rightLeg.rotation.x = 0;
+        leftArm.rotation.x = 0; rightArm.rotation.x = 0;
+      }
+
+      // Distância em metros até o Alvo Central
+      const dx = state.playerPos.x - state.enemyPos.x;
+      const dz = state.playerPos.z - state.enemyPos.z;
+      const dist = Math.sqrt(dx * dx + dz * dz);
+      document.getElementById('target-unit-dist').textContent = `Distância: ${dist.toFixed(1)}m`;
+
+      // Queda das partículas climáticas
+      const posArr = rainSystem.geometry.attributes.position.array;
+      for (let i = 1; i < posArr.length; i += 3) {
+        posArr[i] -= 0.08;
+        if (posArr[i] < 0) posArr[i] = 20;
+      }
+      rainSystem.geometry.attributes.position.needsUpdate = true;
+
+      // Posicionamento Dinâmico dos 3 Modos de Câmera
+      const px = playerGroup.position.x, pz = playerGroup.position.z;
+      if (state.camMode === 'perspective3p') {
+        camera.position.lerp(new THREE.Vector3(px + 1.4, 4.2, pz + 2.8), 0.1);
+        camera.lookAt(0, 1.0, 0);
+      } else if (state.camMode === 'duel') {
+        camera.position.lerp(new THREE.Vector3(px + 1.8, 1.8, pz + 1.9), 0.12);
+        camera.lookAt((px + 0) * 0.5, 1.2, (pz + 0) * 0.5);
+      } else {
+        camera.position.lerp(new THREE.Vector3(px, 3.2, pz + 4.8), 0.08);
+        camera.lookAt(px, 1.3, pz);
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    // =========================================================================
+    // MÓDULO 6: LABORATÓRIO EMPÍRICO DE COMBATE & MICRO-ESPAÇAMENTO
+    // =========================================================================
+    function logCombat(html) {
+      const box = document.getElementById('empirical-combat-log');
+      const div = document.createElement('div');
+      div.innerHTML = html;
+      box.prepend(div);
+    }
+
+    function testEmpiricalHit(dmgType) {
+      sfx('stack');
+      const c = ROSTER_DB[state.charId];
+      const armor = parseFloat(document.getElementById('dummy-armor').value) || 0;
+      const mres = parseFloat(document.getElementById('dummy-mres').value) || 0;
+
+      if (dmgType === 'AD') {
+        const raw = Math.round(c.stats.forca * (1 + state.stacks * 0.08));
+        const finalDmg = Math.round(raw * (100 / (100 + armor)));
+        const mitigated = raw - finalDmg;
+        logCombat(`<span class="text-orange-400 font-bold">[DANO FÍSICO AD]:</span> Causou <strong>${finalDmg}</strong> (${mitigated} mitigado por ${armor} Armadura | Base: ${raw}).`);
+      } else if (dmgType === 'AP') {
+        const raw = Math.round(c.stats.ene * 1.15);
+        const finalDmg = Math.round(raw * (100 / (100 + mres)));
+        const mitigated = raw - finalDmg;
+        logCombat(`<span class="text-purple-400 font-bold">[DANO ESPIRITUAL AP]:</span> Causou <strong>${finalDmg}</strong> (${mitigated} mitigado por ${mres} Def. Espiritual | Foco ENE: ${state.eneZone}).`);
+      } else {
+        const trueVal = 180 + state.stacks * 25;
+        logCombat(`<span class="text-white font-bold">[DANO VERDADEIRO / REAL]:</span> Causou exatos <strong>${trueVal}</strong> (0 mitigado — Ignorou 100% das defesas!).`);
+      }
+
+      state.targetHp = Math.max(10, state.targetHp - 18);
+      document.getElementById('target-unit-hp').style.width = `${state.targetHp}%`;
+    }
+
+    function startBladeClashV4() {
+      sfx('slide');
+      set3DCamera('duel');
+      document.getElementById('clash-modal-v4').classList.remove('hidden');
+    }
+
+    function resolveClashV4(choice) {
+      document.getElementById('clash-modal-v4').classList.add('hidden');
+      sfx('stack');
+      state.stacks++;
+      document.getElementById('uf-stacks').textContent = `${state.stacks} Cargas (+${state.stacks * 8}%)`;
+      if (choice === 'micro_step') {
+        state.playerPos.z += 0.9;
+        logCombat(`<span class="text-emerald-400 font-bold">[MICRO-ESPAÇAMENTO]:</span> Recuou +0.9m para fora da lâmina de 2.3m! Golpe inimigo cortou o vento (+1 Stack Permanente).`);
+      } else if (choice === 'interrupt') {
+        logCombat(`<span class="text-amber-300 font-bold">[CORTE DE TEMPO]:</span> Interrompeu o giro inimigo antes de 0.60s (+1 Stack Permanente).`);
+      } else {
+        logCombat(`<span class="text-sky-300 font-bold">[PARRY DE EIXO]:</span> Desviou o deslize da lâmina e abriu a guarda do alvo (+1 Stack).`);
+      }
+      testEmpiricalHit('AD');
+    }
+
+    // =========================================================================
+    // MÓDULO 7: RENDERIZAÇÃO DE PERSONAGENS, INVENTÁRIO, ENE, FORJA, MAPA, LOJA E LIVRO
+    // =========================================================================
+    function populateQuickSelect() {
+      const sel = document.getElementById('quick-char-select');
+      sel.innerHTML = Object.values(ROSTER_DB).map(c => `<option value="${c.id}">${c.name} (${c.tier})</option>`).join('');
+    }
+
+    function switchActiveCharacter(cId) {
+      state.charId = cId;
+      document.getElementById('quick-char-select').value = cId;
+      const c = ROSTER_DB[cId];
+      document.getElementById('uf-name').textContent = c.name;
+      document.getElementById('uf-tier').textContent = c.tier;
+      document.getElementById('uf-role').textContent = c.role;
+      document.getElementById('uf-diff').textContent = `Dificuldade: ${c.diff}`;
+      renderCharactersTab();
+      renderEneAndKitTab();
+    }
+
+    function getBarScale(pts) {
+      if (pts >= 900) return { bg: 'from-red-700 to-rose-400', txt: 'text-red-400', label: '900+ Abissal' };
+      if (pts >= 600) return { bg: 'from-amber-600 to-yellow-400', txt: 'text-amber-400', label: '600+ Ouro' };
+      if (pts >= 400) return { bg: 'from-purple-700 to-fuchsia-400', txt: 'text-purple-300', label: '400+ Roxo' };
+      if (pts >= 200) return { bg: 'from-sky-700 to-cyan-300', txt: 'text-sky-300', label: '200+ Azul' };
+      if (pts >= 100) return { bg: 'from-emerald-700 to-lime-400', txt: 'text-emerald-400', label: '100+ Verde' };
+      return { bg: 'from-slate-600 to-slate-400', txt: 'text-slate-300', label: '0–99 Humana' };
+    }
+
+    function renderCharactersTab() {
+      document.getElementById('roster-list-box').innerHTML = Object.values(ROSTER_DB).map(c => `
+        <button onclick="switchActiveCharacter('${c.id}')" class="w-full p-2 text-left list-item-gothic flex justify-between items-center ${c.id === state.charId ? 'active' : ''}">
+          <div>
+            <div class="font-gothic text-xs font-bold text-white">${c.name}</div>
+            <div class="font-mono text-[10px] text-lux-gold">${c.role.split('•')[0]}</div>
+          </div>
+          <span class="font-mono text-[10px] px-1.5 py-0.5 bg-black border border-lux-slate text-gray-300">${c.tier}</span>
+        </button>
+      `).join('');
+
+      const c = ROSTER_DB[state.charId];
+      const box = document.getElementById('char-detail-container');
+
+      const docButtons = `
+        <div class="flex gap-2 border-b border-lux-slate pb-3">
+          <button onclick="state.charDocView='full'; renderCharactersTab();" class="px-3 py-1.5 font-gothic text-xs ${state.charDocView==='full' ? 'bg-lux-crimson border border-lux-gold text-white font-bold' : 'list-item-gothic text-gray-300'}">1. Dossiê Completo & Gameplay</button>
+          <button onclick="state.charDocView='wanted'; renderCharactersTab();" class="px-3 py-1.5 font-gothic text-xs ${state.charDocView==='wanted' ? 'bg-lux-crimson border border-lux-gold text-white font-bold' : 'list-item-gothic text-gray-300'}">2. Cartaz de Procurado (Rumores)</button>
+          <button onclick="state.charDocView='official'; renderCharactersTab();" class="px-3 py-1.5 font-gothic text-xs ${state.charDocView==='official' ? 'bg-lux-crimson border border-lux-gold text-white font-bold' : 'list-item-gothic text-gray-300'}">3. Cartaz da Ficha Oficial</button>
+        </div>
+      `;
+
+      if (state.charDocView === 'wanted') {
+        box.innerHTML = `
+          ${docButtons}
+          <div class="parchment-page p-6 rounded max-w-2xl mx-auto text-center space-y-4">
+            <span class="font-mono text-xs uppercase text-[#5D020A] font-bold">MURAL DE RECOMPENSAS & RUMORES DE TAVERNA</span>
+            <h2 class="dmc-title text-3xl font-black text-[#1A1E22]">PROCURADO(A): ${c.name}</h2>
+            <div class="p-4 bg-black/10 border-2 border-dashed border-[#5D020A]">
+              <h3 class="font-gothic text-lg font-bold text-[#5D020A]">${c.wanted.alias}</h3>
+              <p class="font-book italic text-lg text-[#1A1E22] mt-1">"${c.wanted.rumor}"</p>
+            </div>
+            <div class="font-gothic text-2xl font-black text-[#5D020A]">RECOMPENSA: ${c.wanted.bounty}</div>
+            <div class="bg-[#1A1E22] text-lux-parchment p-3.5 text-left border-l-4 border-lux-gold">
+              <span class="font-mono text-[10px] uppercase text-lux-gold block">Reação de ${c.name} ao ver este Cartaz:</span>
+              <p class="font-book italic text-lg text-white mt-0.5">${c.wanted.reaction}</p>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (state.charDocView === 'official') {
+        box.innerHTML = `
+          ${docButtons}
+          <div class="parchment-page p-6 rounded max-w-2xl mx-auto space-y-4">
+            <div class="border-b-2 border-[#1A1E22] pb-2 flex justify-between items-center">
+              <h2 class="font-gothic text-xl font-black text-[#1A1E22]">${c.official.title}</h2>
+              <span class="px-2.5 py-1 bg-[#5D020A] text-white font-mono text-xs font-bold">${c.tier}</span>
+            </div>
+            <div class="p-3 bg-[#5D020A]/10 border border-[#5D020A] font-mono text-sm text-[#1A1E22]">
+              <strong>ESTIMATIVA OFICIAL DOS OBSERVADORES REAIS:</strong><br>${c.official.est}
+            </div>
+            <p class="font-book text-lg text-[#1A1E22]"><strong>Registro Histórico:</strong> ${c.lore}</p>
+          </div>
+        `;
+        return;
+      }
+
+      // Modo Full
+      const bars = [
+        { k: 'Força Física (AD)', v: c.stats.forca },
+        { k: 'Destreza & Micro-Espaçamento', v: c.stats.destreza },
+        { k: 'Vigor & Tolerância à Dor', v: c.stats.vigor },
+        { k: 'Percepção & Leitura', v: c.stats.percepcao },
+        { k: 'Energia Espiritual (ENE / AP)', v: c.stats.ene }
+      ].map(b => {
+        const s = getBarScale(b.v);
+        return `
+          <div>
+            <div class="flex justify-between font-mono text-xs mb-1">
+              <span>${b.k}</span>
+              <span class="${s.txt} font-bold">${b.v} pts [${s.label}]</span>
+            </div>
+            <div class="gothic-bar"><div class="gothic-bar-fill bg-gradient-to-r ${s.bg}" style="width:${Math.min(100, (b.v/650)*100)}%"></div></div>
+          </div>
+        `;
+      }).join('');
+
+      box.innerHTML = `
+        ${docButtons}
+        <div class="grid grid-cols-12 gap-4">
+          <div class="col-span-6 bg-black/50 border border-lux-slate p-3.5 space-y-2.5">
+            <div class="flex justify-between items-center border-b border-lux-slate pb-1.5">
+              <h3 class="dmc-title text-lg font-bold text-white">${c.name}</h3>
+              <span class="font-mono text-xs text-lux-gold">${c.age} • ${c.height}</span>
+            </div>
+            <div class="p-2 bg-lux-crimson/25 border border-lux-gold/40 font-mono text-xs text-lux-goldBright">
+              <strong>Classe:</strong> ${c.role} (Dificuldade: ${c.diff})<br>
+              <span class="text-[11px] text-gray-300">${c.ref}</span>
+            </div>
+            <div class="space-y-2 pt-1">${bars}</div>
+          </div>
+          <div class="col-span-6 space-y-3 text-xs">
+            <div class="bg-black/50 border border-lux-slate p-3.5">
+              <strong class="font-gothic text-lux-gold uppercase block mb-1">Anatomia & Aparência Canônica:</strong>
+              <p class="text-gray-200 leading-relaxed">${c.phys}</p>
+            </div>
+            <div class="bg-black/50 border border-lux-slate p-3.5">
+              <strong class="font-gothic text-lux-gold uppercase block mb-1">História, Psicologia & Papel na Crônica:</strong>
+              <p class="text-gray-200 leading-relaxed">${c.lore}</p>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // ABA 3: INVENTÁRIO (BOLSA/PAPERDOLL, ARMAS & RUNAS)
+    function setInvSubTab(sub) {
+      state.invSub = sub;
+      ['BAG', 'WEAPONS', 'RUNES'].forEach(k => {
+        document.getElementById(`invsub-${k}`).className = k === sub
+          ? 'py-1.5 bg-lux-crimson border border-lux-gold text-white font-bold'
+          : 'py-1.5 bg-black/60 border border-lux-slate text-gray-300';
+      });
+      renderInventoryTab();
+    }
+
+    function renderInventoryTab() {
+      const left = document.getElementById('inv-left-content');
+      if (state.invSub === 'BAG') {
+        left.innerHTML = `
+          <div class="space-y-2">
+            <span class="font-mono text-[10px] uppercase text-lux-gold block">Silhueta de Equipamento (Paperdoll Anatômico):</span>
+            <div class="grid grid-cols-2 gap-2 font-mono text-xs">
+              <div class="p-2.5 list-item-gothic"><strong>Cabeça / Olhos:</strong><br><span class="text-sky-300">Óculos da Adinamia [A-]</span></div>
+              <div class="p-2.5 list-item-gothic"><strong>Pescoço:</strong><br><span class="text-gray-300">Gargantilha de Aço Negro</span></div>
+              <div class="p-2.5 list-item-gothic"><strong>Torso / Armadura:</strong><br><span class="text-lux-goldBright">Aço Real (Grau 3)</span></div>
+              <div class="p-2.5 list-item-gothic"><strong>Esqueleto Interno:</strong><br><span class="text-purple-300">Ossos de Metal (+15kg)</span></div>
+              <div class="p-2.5 list-item-gothic"><strong>Mãos / Dedos:</strong><br><span class="text-rose-300">Dedal da Costureira Cega [B-]</span></div>
+              <div class="p-2.5 list-item-gothic"><strong>Utilitário / Bolsa:</strong><br><span class="text-emerald-300">Camundongo de Éter [B+]</span></div>
+            </div>
+          </div>
+        `;
+      } else if (state.invSub === 'WEAPONS') {
+        left.innerHTML = `<div class="space-y-1.5">` + Object.values(WEAPONS_V4).map(w => `
+          <button onclick="state.weaponId='${w.id}'; renderInventoryTab();" class="w-full p-2.5 text-left list-item-gothic flex justify-between items-center ${state.weaponId===w.id ? 'active' : ''}">
+            <div>
+              <div class="font-gothic text-xs font-bold text-white">${w.name}</div>
+              <div class="font-mono text-[10px] text-lux-gold">${w.owner}</div>
+            </div>
+            <span class="font-mono text-xs px-2 py-0.5 bg-lux-crimson text-lux-goldBright font-bold">${w.tier}</span>
+          </button>
+        `).join('') + `</div>`;
+      } else {
+        left.innerHTML = `
+          <div class="space-y-2 text-xs">
+            <div class="p-3 list-item-gothic active">
+              <strong class="font-gothic text-sky-300 block">1º Verbo / Runa Vampírica (Permanente)</strong>
+              <p class="text-gray-300 mt-1">Cristaliza as pupilas em azul-glacial. Aumenta força bruta, estamina e concede regeneração celular lenta mantendo a dor física.</p>
+            </div>
+            <div class="p-3 list-item-gothic">
+              <strong class="font-gothic text-amber-300 block">2º Verbo / Runa de Atrito (Escalonamento)</strong>
+              <p class="text-gray-300 mt-1">Ativa em combate prolongado. Cada golpe brutal recebido sem morrer eleva os atributos de Samira mantendo consciência total.</p>
+            </div>
+            <div class="p-3 list-item-gothic">
+              <strong class="font-gothic text-rose-400 block">3º Verbo / Metamorfose Noturna (4 Asas)</strong>
+              <p class="text-gray-300 mt-1">Exclusiva da noite. Pele cinza com artérias vermelhas, +8cm de altura e 4 asas. Agilidade avassaladora sob dor proporcional.</p>
+            </div>
+          </div>
+        `;
+      }
+
+      // Inspetor da Direita (Radar Hexagonal + Barras por Pontos + Valores Fixos)
+      const w = WEAPONS_V4[state.weaponId];
+      const cx = 115, cy = 88, r = 56;
+      const angs = [-90, -30, 30, 90, 150, 210].map(a => a * Math.PI / 180);
+      const pts = w.hex.map((h, i) => `${(cx + Math.cos(angs[i]) * r * (h.v/100)).toFixed(1)},${(cy + Math.sin(angs[i]) * r * (h.v/100)).toFixed(1)}`).join(' ');
+      const lbls = w.hex.map((h, i) => `<text x="${(cx + Math.cos(angs[i]) * (r + 22)).toFixed(1)}" y="${(cy + Math.sin(angs[i]) * (r + 12)).toFixed(1)}" text-anchor="middle" fill="#DBD0C0" font-family="JetBrains Mono" font-size="8.5">${h.l}</text>`).join('');
+
+      document.getElementById('inv-right-inspector').innerHTML = `
+        <div class="space-y-3">
+          <div class="flex justify-between items-center border-b border-lux-slate pb-2">
+            <div>
+              <h3 class="dmc-title text-base font-bold text-white">${w.name}</h3>
+              <span class="font-mono text-xs text-lux-gold">Portador / Origem: ${w.owner}</span>
+            </div>
+            <span class="font-mono text-xs px-2.5 py-1 bg-lux-crimson border border-lux-gold text-lux-goldBright font-bold">Tier ${w.tier}</span>
+          </div>
+
+          <div class="grid grid-cols-12 gap-3 items-center bg-black/50 border border-lux-slate p-3">
+            <div class="col-span-6 space-y-1.5 font-mono text-xs">
+              <span class="text-[10px] text-lux-gold uppercase block">Valores Fixos (Fora de Barras):</span>
+              ${w.fixed.map(f => `<div class="bg-lux-obsidian px-2.5 py-1.5 border border-lux-slate/70 flex justify-between"><span class="text-gray-400">${f.k}:</span><strong class="text-lux-goldBright">${f.v}</strong></div>`).join('')}
+            </div>
+            <div class="col-span-6 flex flex-col items-center">
+              <span class="text-[9px] font-mono uppercase text-rose-300">Radar Hexagonal (Não repete barras)</span>
+              <svg viewBox="0 0 230 175" class="w-full h-[145px]">
+                <polygon points="${angs.map(a => `${cx+Math.cos(a)*r},${cy+Math.sin(a)*r}`).join(' ')}" fill="none" stroke="#2b3744"/>
+                <polygon points="${pts}" fill="rgba(206, 161, 122, 0.35)" stroke="#E8C69E" stroke-width="2"/>
+                ${lbls}
+              </svg>
+            </div>
+          </div>
+
+          <div class="space-y-2 bg-black/45 border border-lux-slate p-3">
+            <span class="font-mono text-[10px] uppercase text-lux-gold block">Atributos Escaláveis por Pontos (100➔200➔400➔600➔900+):</span>
+            ${w.bars.map(b => {
+              const s = getBarScale(b.p);
+              return `<div><div class="flex justify-between font-mono text-xs mb-0.5"><span>${b.n}</span><span class="${s.txt} font-bold">${b.p} pts [${s.label}]</span></div><div class="gothic-bar"><div class="gothic-bar-fill bg-gradient-to-r ${s.bg}" style="width:${Math.min(100, (b.p/980)*100)}%"></div></div></div>`;
+            }).join('')}
+          </div>
+
+          <p class="p-3 bg-black/50 border border-lux-slate text-xs text-gray-200 leading-relaxed">${w.desc}</p>
+        </div>
+      `;
+    }
+
+    // ABA 4: ENE, A DANÇA & KIT PROFUNDO ESTILO LOL
+    function shiftBodyENE(zone) {
+      state.eneZone = zone;
+      ['OLHOS', 'PERNAS', 'MAOS', 'MARCA'].forEach(z => {
+        document.getElementById(`enebtn-${z}`).classList.toggle('active', z === zone);
+      });
+      document.getElementById('uf-ene-zone').textContent = zone;
+      sfx('slide');
+    }
+
+    function addDanceStep(word) {
+      state.danceWords.push(word);
+      document.getElementById('dance-sentence-box').textContent = `Frase no Cosmos: ${state.danceWords.join(' ➔ ')}`;
+      sfx('slide');
+    }
+
+    function finishDanceSentence() {
+      if (state.danceWords.length === 0) {
+        document.getElementById('dance-sentence-box').textContent = 'Erro: Toda Dança exige uma Pose Inicial antes do Ponto Final!';
+        return;
+      }
+      sfx('stack');
+      document.getElementById('dance-sentence-box').innerHTML = `<span class="text-emerald-300 font-bold">PONTO FINAL EXECUTADO!</span> Onda propagada no cosmos: [${state.danceWords.join(' + ')}].`;
+      state.danceWords = [];
+    }
+
+    function toggleDetailedMath() {
+      state.showMath = !state.showMath;
+      document.getElementById('btn-toggle-math').textContent = `Modo Detalhado [SHIFT]: ${state.showMath ? 'ATIVO' : 'RESUMIDO'}`;
+      renderEneAndKitTab();
+    }
+
+    function renderEneAndKitTab() {
+      const c = ROSTER_DB[state.charId];
+      const box = document.getElementById('deep-kit-container');
+      box.innerHTML = `
+        <div class="p-3 bg-black/60 border border-lux-slate space-y-1">
+          <div class="flex justify-between">
+            <strong class="font-gothic text-xs text-lux-goldBright">PASSIVA DE IDENTIDADE — ${c.name}</strong>
+            <span class="font-mono text-[10px] text-sky-300">Foco Atual: ${state.eneZone}</span>
+          </div>
+          <p class="text-xs text-gray-200">${c.ref}.</p>
+          ${state.showMath ? `<div class="p-2 bg-lux-obsidian border-l-2 border-orange-500 font-mono text-[11px] text-gray-300 mt-1">Equação Completa [SHIFT]: Escalonamento Base = <span class="text-orange-400">115% AD (${c.stats.forca})</span> + <span class="text-purple-400">40% ENE (${c.stats.ene})</span>. Ao desviar um deslize de lâmina inimigo com Micro-Passo, recebe +12% de Penetração de Armadura por 6 segundos.</div>` : ''}
+        </div>
+
+        <div class="p-3 bg-black/60 border border-lux-slate space-y-1">
+          <div class="flex justify-between">
+            <strong class="font-gothic text-xs text-amber-300">HABILIDADE 1 [Q] — GOLPE DE ABERTURA & ATRITO</strong>
+            <span class="font-mono text-[10px] text-amber-400">Custo: 15 EST | Tempo: 0.45s</span>
+          </div>
+          <p class="text-xs text-gray-200">Desfere um ataque direcional que força o cruzamento de lâminas e testa a guarda do oponente.</p>
+          ${state.showMath ? `<div class="p-2 bg-lux-obsidian border-l-2 border-amber-500 font-mono text-[11px] text-gray-300 mt-1">Equação Completa [SHIFT]: Causa <span class="text-orange-400">${Math.round(c.stats.forca * 0.9)} Dano Físico (AD)</span>. Se a ENE estiver concentrada nas <strong>MÃOS (Traço Futhark)</strong>, ignora 25% da Armadura do alvo e aplica vulnerabilidade por 4s.</div>` : ''}
+        </div>
+
+        <div class="p-3 bg-black/60 border border-lux-slate space-y-1">
+          <div class="flex justify-between">
+            <strong class="font-gothic text-xs text-purple-300">HABILIDADE 2 [E] — PASSO DA DANÇA & CONTRA-VETOR</strong>
+            <span class="font-mono text-[10px] text-purple-300">Custo: 25 ENE | Alcance: 7.0m</span>
+          </div>
+          <p class="text-xs text-gray-200">Executa o passo corporal reposicionando-se fora do cone de ataque inimigo.</p>
+          ${state.showMath ? `<div class="p-2 bg-lux-obsidian border-l-2 border-purple-500 font-mono text-[11px] text-gray-300 mt-1">Equação Completa [SHIFT]: Causa <span class="text-purple-400">${Math.round(c.stats.ene * 0.85)} Dano Espiritual (AP)</span>. Se executado após a lâmina inimiga cortar o vento, converte 35% do dano em <span class="text-white font-bold">Dano Verdadeiro</span> e concede +1 Stack Permanente.</div>` : ''}
+        </div>
+      `;
+    }
+
+    // ABA 5: FORJA DE MUNIÇÃO
+    function renderForgeTab() {
+      const recipes = [
+        { key: 'azul', name: 'Cápsula Azul (Alma Comum)', cost: '1 Fragmento Astral + Chumbo', desc: 'Drena o fôlego e reduz a esquiva do inimigo em -10%.' },
+        { key: 'branca', name: 'Cápsula Branca (Ganki Hospedado)', cost: 'Essência da Coleira de Calibre', desc: 'Alimenta e infla o Ganki nas costas do inimigo para esmagá-lo.' },
+        { key: 'carmesim', name: 'Cápsula Carmesim (Ganki Selvagem)', cost: 'Sangue Feral + Ferro Negro', desc: 'Persegue o cheiro de sangue fazendo curvas no ar.' },
+        { key: 'obsidiana', name: 'Cartucho de Obsidiana Azul (Rifle Atchia)', cost: 'Lasca de Obsidiana + ENE', desc: 'Projétil de alta velocidade para tiros a 450m.' }
+      ];
+      document.getElementById('ammo-recipes-list').innerHTML = recipes.map(r => `
+        <div class="p-3 list-item-gothic flex justify-between items-center">
+          <div>
+            <strong class="font-gothic text-xs text-white block">${r.name}</strong>
+            <span class="font-mono text-[10px] text-lux-gold">Requer: ${r.cost}</span>
+            <p class="text-[11px] text-gray-400 mt-0.5">${r.desc}</p>
+          </div>
+          <button onclick="craftAmmo('${r.key}', '${r.name}')" class="px-3 py-1.5 gothic-action-btn font-mono text-xs text-lux-goldBright font-bold">Fabricar +2</button>
+        </div>
+      `).join('');
+
+      document.getElementById('ammo-stock-grid').innerHTML = Object.entries(state.ammoStock).map(([k, v]) => `
+        <div class="p-3 bg-black/60 border border-lux-slate flex justify-between items-center">
+          <span class="uppercase text-gray-300">Cápsula ${k}:</span>
+          <strong class="text-lux-goldBright text-sm">${v} un.</strong>
+        </div>
+      `).join('');
+    }
+
+    function craftAmmo(key, name) {
+      sfx('stack');
+      state.ammoStock[key] += 2;
+      renderForgeTab();
+      document.getElementById('forge-result-log').textContent = `[SÍNTESE CONCLUÍDA]: +2 unidades de ${name} adicionadas à cartucheira.`;
+    }
+
+    // ABA 6: MAPA INTERATIVO DE AENARA
+    function selectMapNode(nKey) {
+      state.mapNode = nKey;
+      const n = MAP_NODES[nKey];
+      document.getElementById('map-info-panel').innerHTML = `
+        <div class="space-y-3">
+          <div class="border-b border-lux-slate pb-2">
+            <span class="font-mono text-[10px] text-lux-gold uppercase">${n.scale}</span>
+            <h3 class="dmc-title text-base font-bold text-white mt-0.5">${n.title}</h3>
+          </div>
+          <p class="text-xs text-gray-200 leading-relaxed">${n.desc}</p>
+          <div class="pt-2 border-t border-lux-slate space-y-1.5">
+            <span class="font-mono text-[10px] uppercase text-lux-gold block">Interações Regionais Disponíveis:</span>
+            ${n.actions.map(act => `
+              <button onclick="sfx('slide'); alert('Ação Regional Registrada: ${act}');" class="w-full p-2 text-left list-item-gothic font-mono text-xs text-lux-parchment flex justify-between">
+                <span>❖ ${act}</span><span>➔</span>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+        <div class="p-2.5 bg-black/60 border border-lux-slate font-mono text-[10px] text-gray-400">
+          Cartografia sem minimapa em tela: a navegação exige leitura geográfica real.
+        </div>
+      `;
+    }
+
+    // ABA 7: MERCADOR / LOJA
+    function renderShopTab() {
+      document.getElementById('shop-categories-box').innerHTML = SHOP_CATEGORIES.map(cat => `
+        <button onclick="state.shopCat='${cat.id}'; renderShopTab();" class="w-full p-2 text-left list-item-gothic flex justify-between items-center ${state.shopCat===cat.id ? 'active text-lux-goldBright font-bold' : 'text-gray-300'}">
+          <span>${cat.name}</span><span>❖</span>
+        </button>
+      `).join('');
+
+      const cur = SHOP_CATEGORIES.find(c => c.id === state.shopCat);
+      document.getElementById('shop-cat-title').textContent = cur.name;
+      document.getElementById('shop-items-list').innerHTML = cur.items.map(it => `
+        <div onmouseenter="showTooltip(event, '${it.name}', '${it.cost} Ouro', '${it.tip}')" onmousemove="moveTooltip(event)" onmouseleave="hideTooltip()" class="p-3 list-item-gothic flex justify-between items-center">
+          <div>
+            <strong class="font-gothic text-xs text-white block">${it.name}</strong>
+            <span class="text-[11px] text-gray-400">${it.tip}</span>
+          </div>
+          <button onclick="buyShopItem('${it.name}', ${it.cost})" class="px-3 py-1 gothic-action-btn font-mono text-xs text-lux-goldBright font-bold shrink-0 ml-2">
+            ${it.cost} Ouro
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function buyShopItem(name, cost) {
+      if (state.gold < cost) {
+        document.getElementById('merchant-dialogue').textContent = '"— Ouro insuficiente. Volte quando tiver cumprido algum contrato."';
+        return;
+      }
+      sfx('stack');
+      state.gold -= cost;
+      document.getElementById('top-gold-display').textContent = `${state.gold} Ouro`;
+      document.getElementById('merchant-dialogue').textContent = `"— Fechado. ${name} agora pertence a você. Cuide bem da peça."`;
+    }
+
+    // ABA 8: LIVRO DIGITAL & ENCICLOPÉDIA CANÔNICA
+    function renderBookTab() {
+      document.getElementById('chronicle-toc').innerHTML = CANON_VOLUMES.map(v => `
+        <button onclick="state.bookVol='${v.id}'; renderBookTab();" class="w-full p-2.5 text-left list-item-gothic transition ${state.bookVol===v.id ? 'active border-lux-gold' : ''}">
+          <div class="text-[10px] text-lux-goldBright font-bold">${v.tag}</div>
+          <div class="text-xs text-white mt-0.5">${v.title}</div>
+        </button>
+      `).join('');
+
+      const vol = CANON_VOLUMES.find(v => v.id === state.bookVol);
+      document.getElementById('book-vol-header').textContent = vol.title;
+      document.getElementById('book-vol-meta').textContent = vol.meta;
+      document.getElementById('book-reader-body').innerHTML = vol.html;
+    }
+
+    function copyCanonSummaryToClipboard() {
+      const allText = CANON_VOLUMES.map(v => `=== ${v.title.toUpperCase()} (${v.meta}) ===\n` + v.html.replace(/<[^>]+>/g, '')).join('\n\n');
+      navigator.clipboard.writeText(allText);
+      const btn = document.getElementById('btn-copy-canon');
+      btn.textContent = '✓ ESTADO CANÔNICO COPIADO!';
+      setTimeout(() => btn.textContent = 'COPIAR RESUMO CANÔNICO P/ ELEN', 2500);
+    }
+
+    // Inicialização Completa
+    window.onload = () => {
+      populateQuickSelect();
+      switchActiveCharacter('samira');
+      renderInventoryTab();
+      renderForgeTab();
+      selectMapNode('sol_poente');
+      renderShopTab();
+      renderBookTab();
+      initWebGL();
+    };
+  </script>
+</body>
+</html>

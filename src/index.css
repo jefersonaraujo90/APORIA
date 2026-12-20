@@ -1,0 +1,1924 @@
+@import "tailwindcss";
+
+/* ========================================================================= */
+/* PSONE.CSS FONTS (github.com/micah5/PSone.css — Local Assets)              */
+/* ========================================================================= */
+@font-face {
+  font-family: 'PSoneFF7';
+  src:
+    url('/assets/psone/Final_Fantasy_VII.woff') format('woff'),
+    url('/assets/psone/Final_Fantasy_VII.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'PSonePixel';
+  src:
+    url('/assets/psone/pixcyr2.woff') format('woff'),
+    url('/assets/psone/pixcyr2.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'PSonePlay';
+  src:
+    url('/assets/psone/Play-Regular.woff') format('woff'),
+    url('/assets/psone/Play-Regular.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'RationalTWDisplay';
+  src:
+    url('/assets/psone/RationalTWDisplay.woff2') format('woff2'),
+    url('/assets/psone/RationalTWDisplay.woff') format('woff');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+@theme {
+  /* v6.1 — Fusão Dark-Fantasy + PSone.css (Obsidiana/Índigo Noturno + Petróleo + Ouro Velho + Carmesim) */
+  --color-lux-bg: #08131a;
+  --color-lux-obsidian: #0d1d26;
+  --color-lux-panel: #122631;
+  --color-lux-panelAlt: #17313f;
+  --color-lux-slate: #2b4c5c;
+  --color-lux-gold: #e59a38;
+  --color-lux-goldBright: #f7c36a;
+  --color-lux-crimson: #5c161e;
+  --color-lux-terracotta: #8f2d24;
+  --color-lux-velvet: #741c28;
+  --color-lux-parchment: #e8dec8;
+  --color-lux-parchmentDark: #dcd0b8;
+  --color-lux-ink: #181a1d;
+  --color-lux-arcane: #2dd4bf;
+  --color-lux-ad: #ea580c;
+  --color-lux-ap: #0d9488;
+  --color-lux-trueDmg: #f8fafc;
+
+  --font-dmc: 'Chakra Petch', 'Cinzel', sans-serif;
+  --font-gothic: 'Chakra Petch', 'Plus Jakarta Sans', sans-serif;
+  --font-rpg-display: 'Chakra Petch', sans-serif;
+  --font-rpg-ui: 'Plus Jakarta Sans', sans-serif;
+  --font-book: 'Cormorant Garamond', Georgia, serif;
+  --font-sans: 'Plus Jakarta Sans', 'Chakra Petch', system-ui, sans-serif;
+  --font-mono: 'Chakra Petch', 'JetBrains Mono', ui-monospace, monospace;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background-color: #071019;
+    background-image:
+      linear-gradient(
+        180deg,
+        rgba(6, 13, 24, 0.56) 0%,
+        rgba(8, 18, 30, 0.4) 48%,
+        rgba(10, 10, 18, 0.66) 100%
+      ),
+      url('/assets/ui/menu_wallpaper.png');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    color: #e8dec8;
+    font-family: 'PSonePlay', 'Inter', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    cursor: url('/assets/rpgui/cursor/default.png'), auto;
+  }
+
+  button,
+  a,
+  select,
+  input[type='range'],
+  [role='button'],
+  .cursor-pointer {
+    cursor: url('/assets/rpgui/cursor/point.png') 10 0, pointer;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(6, 14, 24, 0.85) url('/assets/rpgui/scrollbar-track.png') repeat-y center;
+  background-size: 10px auto;
+  image-rendering: pixelated;
+}
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #c99244 0%, #7d5222 100%);
+  border: 2px solid #08131a;
+  box-shadow: inset 0 1px 0 rgba(255, 232, 178, 0.55);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #f3ba61 0%, #a56c2a 100%);
+}
+
+.font-dmc,
+.dmc-title {
+  font-family: 'Chakra Petch', 'Plus Jakarta Sans', sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-shadow: 2px 2px 0px #000000;
+}
+
+.font-cinzel,
+.font-gothic {
+  font-family: 'Chakra Petch', 'Plus Jakarta Sans', sans-serif;
+  font-weight: 700;
+}
+
+.font-psone-play {
+  font-family: 'Plus Jakarta Sans', 'Chakra Petch', sans-serif;
+}
+
+.font-psone-ff7 {
+  font-family: 'Chakra Petch', 'Plus Jakarta Sans', sans-serif;
+  letter-spacing: 0.02em;
+}
+
+.font-serif-body,
+.font-book {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+}
+
+.font-mono-wid {
+  font-family: 'Chakra Petch', 'JetBrains Mono', ui-monospace, monospace;
+}
+
+.ui-capitals {
+  font-family: 'Chakra Petch', 'Plus Jakarta Sans', sans-serif;
+  font-weight: 700;
+  text-transform: uppercase;
+  text-shadow: 2px 2px 0px #000000;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.pixel-icon {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* ========================================================================= */
+/* v6.1 — PSONE.CSS (micah5/PSone.css) DARK-FANTASY ENGINE INTEGRATION       */
+/* ========================================================================= */
+
+/* Contêiner Duplo-Bisel Clássico PS1 (PSone.css .container adaptado Dark Fantasy) */
+.psone-container,
+.ornate-panel,
+.atelier-panel {
+  position: relative;
+  background-image: linear-gradient(
+    180deg,
+    rgba(16, 39, 64, 0.86) 0%,
+    rgba(9, 21, 38, 0.91) 58%,
+    rgba(6, 13, 25, 0.94) 100%
+  );
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  border: 1px solid #d5cfc2;
+  border-radius: 7px;
+  box-shadow:
+    inset 0 0 0 2px rgba(229, 154, 56, 0.52),
+    inset 0 0 5px 2px rgba(0, 0, 0, 0.55),
+    0 10px 26px rgba(2, 6, 14, 0.7);
+}
+
+.psone-container-dark {
+  position: relative;
+  background: linear-gradient(
+    180deg,
+    rgba(10, 22, 36, 0.88) 0%,
+    rgba(5, 11, 20, 0.93) 100%
+  );
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 1px solid #d8d1c2;
+  border-radius: 7px;
+  box-shadow:
+    inset 0 0 0 2px rgba(217, 167, 92, 0.55),
+    inset 0 0 4px 2px rgba(0, 0, 0, 0.65),
+    0 8px 22px rgba(0, 0, 0, 0.72);
+}
+
+/* Botões Luminosos Horizontais Autênticos do PSone.css (com variantes Dark Fantasy) */
+.psone-btn {
+  cursor: pointer;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.38rem;
+  text-transform: uppercase;
+  color: #f4eee1;
+  font-weight: 700;
+  text-shadow: 2px 2px 0px #000000;
+  background: linear-gradient(
+    to right,
+    transparent 0%,
+    rgba(130, 150, 162, 0.42) 22%,
+    rgba(155, 174, 184, 0.52) 50%,
+    rgba(130, 150, 162, 0.42) 78%,
+    transparent 100%
+  );
+  border: 0;
+  border-top: 2px solid;
+  border-bottom: 2px solid;
+  border-image: linear-gradient(
+      to right,
+      transparent 0%,
+      rgba(235, 228, 212, 0.42) 28%,
+      rgba(255, 255, 255, 0.62) 50%,
+      rgba(235, 228, 212, 0.42) 72%,
+      transparent 100%
+    )
+    1;
+  transition:
+    background 140ms ease,
+    color 140ms ease,
+    filter 140ms ease,
+    transform 120ms ease;
+}
+
+.psone-btn:hover {
+  color: #fff6dc;
+  background: linear-gradient(
+    to right,
+    transparent 0%,
+    rgba(182, 198, 206, 0.55) 20%,
+    rgba(214, 224, 230, 0.66) 50%,
+    rgba(182, 198, 206, 0.55) 80%,
+    transparent 100%
+  );
+  filter: drop-shadow(0 0 6px rgba(229, 154, 56, 0.35));
+}
+
+.psone-btn.primary {
+  background: linear-gradient(
+    to right,
+    transparent 0%,
+    rgba(42, 114, 138, 0.65) 18%,
+    rgba(62, 140, 165, 0.85) 50%,
+    rgba(42, 114, 138, 0.65) 82%,
+    transparent 100%
+  );
+  border-image: linear-gradient(
+      to right,
+      transparent,
+      rgba(103, 232, 249, 0.72),
+      transparent
+    )
+    1;
+}
+
+.psone-btn.primary:hover {
+  background: linear-gradient(
+    to right,
+    transparent 0%,
+    rgba(56, 142, 170, 0.78) 18%,
+    rgba(73, 167, 198, 0.94) 50%,
+    rgba(56, 142, 170, 0.78) 82%,
+    transparent 100%
+  );
+}
+
+.psone-btn.error,
+.psone-btn.active {
+  color: #fff8e7;
+  background: linear-gradient(
+    to right,
+    transparent 0%,
+    rgba(148, 34, 34, 0.78) 16%,
+    rgba(182, 47, 40, 0.94) 50%,
+    rgba(148, 34, 34, 0.78) 84%,
+    transparent 100%
+  );
+  border-image: linear-gradient(
+      to right,
+      transparent 0%,
+      rgba(229, 154, 56, 0.85) 28%,
+      rgba(253, 230, 138, 0.98) 50%,
+      rgba(229, 154, 56, 0.85) 72%,
+      transparent 100%
+    )
+    1;
+  filter: drop-shadow(0 0 7px rgba(229, 154, 56, 0.32));
+}
+
+.psone-btn.error:hover,
+.psone-btn.active:hover {
+  background: linear-gradient(
+    to right,
+    transparent 0%,
+    rgba(185, 45, 40, 0.86) 16%,
+    rgba(224, 62, 52, 0.96) 50%,
+    rgba(185, 45, 40, 0.86) 84%,
+    transparent 100%
+  );
+}
+
+.psone-btn.warning {
+  color: #fff8e7;
+  background: linear-gradient(
+    to right,
+    transparent 0%,
+    rgba(202, 125, 38, 0.75) 16%,
+    rgba(241, 156, 66, 0.92) 50%,
+    rgba(202, 125, 38, 0.75) 84%,
+    transparent 100%
+  );
+  border-image: linear-gradient(
+      to right,
+      transparent,
+      rgba(255, 232, 170, 0.88),
+      transparent
+    )
+    1;
+}
+
+.psone-btn.warning:hover {
+  background: linear-gradient(
+    to right,
+    transparent 0%,
+    rgba(224, 146, 52, 0.86) 16%,
+    rgba(255, 181, 68, 0.96) 50%,
+    rgba(224, 146, 52, 0.86) 84%,
+    transparent 100%
+  );
+}
+
+.psone-btn.success {
+  color: #f0fdf4;
+  background: linear-gradient(
+    to right,
+    transparent 0%,
+    rgba(52, 124, 68, 0.72) 16%,
+    rgba(78, 163, 91, 0.9) 50%,
+    rgba(52, 124, 68, 0.72) 84%,
+    transparent 100%
+  );
+  border-image: linear-gradient(
+      to right,
+      transparent,
+      rgba(134, 239, 172, 0.78),
+      transparent
+    )
+    1;
+}
+
+.psone-btn:disabled {
+  color: #9ba3a8;
+  pointer-events: none;
+  opacity: 0.55;
+  background: linear-gradient(to right, transparent, rgba(72, 74, 72, 0.55), transparent);
+}
+
+/* Barras de Progresso Autênticas do PSone.css (.progress + .bar) */
+.psone-progress {
+  position: relative;
+  background-color: rgba(4, 10, 18, 0.78);
+  border: 1px solid rgba(214, 206, 190, 0.48);
+  border-radius: 3px;
+  padding: 2px;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.85);
+}
+
+.psone-progress-bar {
+  height: 100%;
+  background-image: linear-gradient(to right, #2c6776, #4ea35b);
+  transition: width 220ms ease;
+}
+
+.psone-progress-bar.hp {
+  background-image: linear-gradient(to right, #7c1722, #e03c34);
+}
+
+.psone-progress-bar.ene {
+  background-image: linear-gradient(to right, #1d5b7a, #49c6cf);
+}
+
+.psone-progress-bar.est {
+  background-image: linear-gradient(to right, #2e7d4a, #5dc66d);
+}
+
+.psone-progress-bar.warning {
+  background-image: linear-gradient(to right, #d97706, #ffb544);
+}
+
+/* Cursor Mão Enluvada FF7/PS1 (extraído direto do micah5/PSone.css) */
+@keyframes psoneCursorBob {
+  0%,
+  100% {
+    transform: translateX(0px);
+  }
+  50% {
+    transform: translateX(3px);
+  }
+}
+
+.psone-hand-cursor {
+  animation: psoneCursorBob 0.85s ease-in-out infinite;
+  filter: drop-shadow(2px 2px 1px rgba(0, 0, 0, 0.92));
+}
+
+/* Botões de Controle DualShock PS1 Escalados (derivados do micah5/PSone.css) */
+.psone-pad-shoulder {
+  font-family: 'RationalTWDisplay', 'PSonePlay', monospace;
+  background-image: linear-gradient(#666568, #353638);
+  border: 1px solid #9b9a9e;
+  border-radius: 4px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 2px 4px rgba(0, 0, 0, 0.85);
+  color: #f4f4f6;
+  text-shadow: 1px 1px 0 #000;
+  transition: transform 110ms ease, filter 110ms ease;
+}
+
+.psone-pad-shoulder:hover {
+  filter: brightness(1.18);
+  border-color: #e59a38;
+}
+
+.psone-pad-shoulder:active {
+  transform: translateY(1px);
+}
+
+.psone-pad-face {
+  background-image: linear-gradient(#616063, #353638);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 9999px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 2px 4px rgba(0, 0, 0, 0.9);
+}
+
+/* Botões de Menu Esculpidos com Pontas em Losango (Mantido como auxiliar) */
+.dissidia-nav-btn {
+  position: relative;
+  background-image: url('/assets/ui/btn_idle.png');
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  background-position: center;
+  color: #e9dfd0;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
+  transition:
+    transform 130ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 140ms ease,
+    color 140ms ease;
+}
+
+.dissidia-nav-btn:hover {
+  color: #fde68a;
+  filter: brightness(1.16) drop-shadow(0 0 6px rgba(229, 154, 56, 0.4));
+  transform: translateY(-1px);
+}
+
+.dissidia-nav-btn.active {
+  background-image: url('/assets/ui/btn_active.png');
+  color: #fff8e7;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.75)) drop-shadow(0 0 8px rgba(229, 154, 56, 0.35));
+  transform: translateY(-1px);
+}
+
+/* Barra Vertical Metálica Rebitada (Estilo Ref 2 + Contorno PSone) */
+.riveted-console-rail {
+  background:
+    radial-gradient(circle at 12px 12px, #c99b56 0px, #5c4020 3px, #121b20 5px, transparent 6px),
+    radial-gradient(circle at calc(100% - 12px) 12px, #c99b56 0px, #5c4020 3px, #121b20 5px, transparent 6px),
+    radial-gradient(circle at 12px calc(100% - 12px), #c99b56 0px, #5c4020 3px, #121b20 5px, transparent 6px),
+    radial-gradient(circle at calc(100% - 12px) calc(100% - 12px), #c99b56 0px, #5c4020 3px, #121b20 5px, transparent 6px),
+    linear-gradient(180deg, rgba(44, 53, 62, 0.92) 0%, rgba(18, 30, 42, 0.95) 50%, rgba(28, 34, 40, 0.96) 100%);
+  border: 1px solid #d5cfc2;
+  border-radius: 7px;
+  box-shadow:
+    inset 0 0 0 2px rgba(181, 135, 70, 0.78),
+    inset 0 2px 14px rgba(247, 195, 106, 0.14),
+    0 8px 22px rgba(3, 8, 12, 0.8);
+}
+
+/* Painel Flutuante de Parâmetros com Duplo Bisel PSone.css (Estilo Ref 2 + FF7) */
+.jrpg-param-window {
+  background-image: linear-gradient(
+    180deg,
+    rgba(16, 40, 74, 0.88) 0%,
+    rgba(7, 17, 36, 0.94) 100%
+  );
+  backdrop-filter: blur(6px);
+  border: 1px solid #e3dccd;
+  border-radius: 7px;
+  box-shadow:
+    inset 0 0 0 2px rgba(217, 167, 92, 0.65),
+    inset 0 0 6px 2px rgba(0, 0, 0, 0.45),
+    0 12px 26px rgba(0, 0, 0, 0.72);
+}
+
+/* Placa Translúcida Frontal de Atributos sobre o Personagem (Estilo Ref 2 + PSone) */
+.jrpg-foreground-glass {
+  background-image: linear-gradient(
+    180deg,
+    rgba(13, 33, 58, 0.74) 0%,
+    rgba(7, 17, 34, 0.87) 100%
+  );
+  backdrop-filter: blur(3px);
+  border-top: 2px solid #e3dccd;
+  border-bottom: 1px solid rgba(229, 154, 56, 0.65);
+  box-shadow:
+    inset 0 2px 0 rgba(229, 154, 56, 0.55),
+    0 -6px 24px rgba(0, 0, 0, 0.58);
+}
+
+/* Placa Ornada Dissidia com Pontas de Ouro nas 4 Esquinas */
+.dissidia-plaque-box {
+  background-image: url('/assets/ui/plaque_frame.png');
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+
+/* Folha de Diário de Campo / Prancheta Anatômica em Papel Quente (#e8dec8) */
+.journal-sheet {
+  background:
+    radial-gradient(circle at 85% 15%, rgba(229, 154, 56, 0.16) 0%, transparent 45%),
+    repeating-linear-gradient(
+      0deg,
+      rgba(92, 22, 30, 0.03) 0px,
+      rgba(92, 22, 30, 0.03) 1px,
+      transparent 1px,
+      transparent 24px
+    ),
+    linear-gradient(145deg, rgba(239, 230, 211, 0.96) 0%, rgba(230, 219, 196, 0.96) 58%, rgba(218, 205, 178, 0.97) 100%);
+  color: #181a1d;
+  border: 3px solid #5c161e;
+  outline: 1px solid rgba(92, 22, 30, 0.38);
+  outline-offset: -6px;
+  position: relative;
+  box-shadow: 6px 6px 0px rgba(4, 10, 14, 0.75);
+}
+
+/* Lacre de Cera / Carimbo Editorial de Tier */
+.wax-seal-stamp {
+  background: linear-gradient(145deg, #8f2d24 0%, #5c161e 100%);
+  color: #f7e6c4;
+  border: 2px solid #e59a38;
+  box-shadow: 3px 3px 0px rgba(24, 26, 29, 0.65);
+  transform: rotate(-2deg);
+}
+
+/* Letra Capitular Literária para Folha de Diário */
+.drop-cap::first-letter {
+  float: left;
+  font-family: 'Chakra Petch', 'Plus Jakarta Sans', sans-serif;
+  font-size: 2.4rem;
+  line-height: 0.88;
+  padding-right: 0.45rem;
+  padding-top: 0.15rem;
+  color: #ebd084;
+  font-weight: 700;
+  text-shadow: 2px 2px 0px #000000;
+}
+
+/* Título Editorial que Cruza a Borda Superior dos Cartões */
+.editorial-ribbon-title {
+  background: linear-gradient(95deg, #5c161e 0%, #8f2d24 68%, #5c161e 100%);
+  color: #f9ebd0;
+  border: 2px solid #e59a38;
+  box-shadow: 4px 4px 0px rgba(4, 10, 14, 0.82);
+  transform: skewX(-5deg);
+}
+
+.editorial-ribbon-title > * {
+  transform: skewX(5deg);
+}
+
+/* Painel Terracota / Vinho de Destaque */
+.terracotta-card {
+  background: linear-gradient(155deg, rgba(110, 28, 35, 0.9) 0%, rgba(75, 18, 24, 0.92) 100%);
+  border: 2px solid #e59a38;
+  box-shadow: 5px 5px 0px rgba(4, 10, 14, 0.72);
+}
+
+/* Cartão Tátil Interativo Translúcido */
+.tactile-card,
+.list-item-gothic {
+  border: 2px solid rgba(73, 114, 133, 0.72);
+  background: linear-gradient(160deg, rgba(21, 43, 55, 0.82) 0%, rgba(13, 28, 37, 0.88) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    3px 3px 0px rgba(4, 10, 14, 0.65);
+  transition:
+    transform 130ms ease,
+    border-color 140ms ease,
+    background 140ms ease,
+    box-shadow 130ms ease;
+}
+
+.tactile-card:hover,
+.list-item-gothic:hover {
+  border-color: #e59a38;
+  background: linear-gradient(160deg, rgba(29, 58, 74, 0.9) 0%, rgba(19, 41, 53, 0.94) 100%);
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0px rgba(4, 10, 14, 0.78);
+}
+
+.tactile-card.active,
+.list-item-gothic.active {
+  border-color: #e59a38;
+  background: linear-gradient(145deg, rgba(115, 29, 36, 0.94) 0%, rgba(72, 18, 25, 0.96) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(247, 195, 106, 0.32),
+    4px 4px 0px rgba(4, 10, 14, 0.85);
+}
+
+/* Cartão em Papel Quente para listas claras / atributos legíveis */
+.paper-chip-card {
+  background: linear-gradient(150deg, rgba(241, 233, 216, 0.96) 0%, rgba(227, 214, 188, 0.96) 100%);
+  color: #181a1d;
+  border: 2px solid #5c161e;
+  box-shadow: 3px 3px 0px rgba(10, 24, 32, 0.6);
+}
+
+/* Barras de Atributos com Contraste Forte e Contorno Espesso */
+.gothic-bar {
+  position: relative;
+  height: 12px;
+  background: #0b1921;
+  border: 2px solid #181a1d;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.85), 2px 2px 0px rgba(0, 0, 0, 0.45);
+  padding: 1px;
+}
+
+.gothic-bar-fill {
+  height: 100%;
+  transition: width 250ms ease;
+}
+
+/* Botão Tátil Esculpido */
+.gothic-action-btn,
+.tactile-btn {
+  background: linear-gradient(180deg, #a2352c 0%, #6d1c22 52%, #4e1218 100%);
+  border: 2px solid #e59a38;
+  color: #fff3da;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 229, 173, 0.4),
+    4px 4px 0px rgba(4, 10, 14, 0.78);
+  transition:
+    transform 120ms ease,
+    background 140ms ease,
+    box-shadow 120ms ease,
+    border-color 140ms ease;
+}
+
+.gothic-action-btn:hover,
+.tactile-btn:hover {
+  background: linear-gradient(180deg, #b94136 0%, #83222a 52%, #5c161e 100%);
+  border-color: #f7c36a;
+  transform: translate(-1px, -1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 236, 194, 0.55),
+    5px 5px 0px rgba(4, 10, 14, 0.85);
+}
+
+.gothic-action-btn:active,
+.tactile-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0px rgba(4, 10, 14, 0.85);
+}
+
+/* Pergaminho do Livro Digital & Cartazes */
+.parchment-page {
+  background:
+    radial-gradient(circle at 20% 10%, rgba(229, 154, 56, 0.16) 0%, transparent 45%),
+    linear-gradient(135deg, rgba(238, 228, 207, 0.97) 0%, rgba(223, 210, 184, 0.97) 100%);
+  color: #181a1d;
+  border: 3px solid #5c161e;
+  outline: 1px solid rgba(92, 22, 30, 0.4);
+  outline-offset: -7px;
+  box-shadow: 7px 7px 0px rgba(4, 10, 14, 0.78);
+}
+
+/* Cantos Chanfrados Ousados para Vitrine e Hotspots */
+.chamfer-box {
+  clip-path: polygon(
+    12px 0%,
+    100% 0%,
+    100% calc(100% - 12px),
+    calc(100% - 12px) 100%,
+    0% 100%,
+    0% 12px
+  );
+}
+
+.gothic-text-stroke {
+  text-shadow:
+    0 2px 6px rgba(4, 7, 11, 0.95),
+    0 0 1px rgba(0, 0, 0, 0.95);
+}
+
+.view-transition {
+  animation: fadeView 180ms ease-out;
+}
+
+@keyframes fadeView {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Combate Tático 2.5D — Respiração Viva, Impacto & Barras Inclinadas */
+@keyframes idleBreathing {
+  0%,
+  100% {
+    transform: translateY(0px) scaleY(1);
+  }
+  50% {
+    transform: translateY(-2.5px) scaleY(1.018);
+  }
+}
+
+.animate-idle-breathing {
+  animation: idleBreathing 3.2s ease-in-out infinite;
+  transform-origin: bottom center;
+}
+
+@keyframes combatShake {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  20% {
+    transform: translate3d(-7px, 3px, 0);
+  }
+  40% {
+    transform: translate3d(7px, -4px, 0);
+  }
+  60% {
+    transform: translate3d(-4px, 2px, 0);
+  }
+  80% {
+    transform: translate3d(4px, -2px, 0);
+  }
+}
+
+.animate-combat-shake {
+  animation: combatShake 260ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+@keyframes cutInSweep {
+  0% {
+    opacity: 0;
+    transform: translateX(-32px) skewX(-12deg);
+  }
+  18% {
+    opacity: 1;
+    transform: translateX(0) skewX(-12deg);
+  }
+  85% {
+    opacity: 1;
+    transform: translateX(4px) skewX(-12deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(28px) skewX(-12deg);
+  }
+}
+
+.animate-cut-in {
+  animation: cutInSweep 1150ms ease-out forwards;
+}
+
+.combat-skew-bar {
+  position: relative;
+  height: 12px;
+  background: #0c1b23;
+  border: 2px solid #e59a38;
+  transform: skewX(-14deg);
+  padding: 1px;
+  box-shadow: 3px 3px 0px rgba(4, 10, 14, 0.72);
+}
+
+.combat-skew-bar-fill {
+  height: 100%;
+  transition: width 220ms ease;
+}
+
+/* ========================================================================= */
+/* v6.2 — RONENNESS/RPGUI DARK-FANTASY 9-SLICE FRAMES, BUTTONS & CONTROLS    */
+/* ========================================================================= */
+
+@layer components {
+  .rpgui-frame-golden,
+  .rpgui-frame-golden2 {
+    position: relative;
+  }
+}
+
+.rpgui-frame-golden {
+  border-style: solid;
+  border-width: 11px;
+  border-image-source: url('/assets/rpgui/border-image-golden.png');
+  border-image-repeat: repeat;
+  border-image-slice: 4 4 4 4;
+  border-image-width: 11px;
+  background: linear-gradient(
+    180deg,
+    rgba(12, 27, 40, 0.91) 0%,
+    rgba(7, 16, 27, 0.96) 100%
+  );
+  background-clip: padding-box;
+  box-shadow:
+    inset 0 0 18px rgba(0, 0, 0, 0.68),
+    0 10px 24px rgba(0, 0, 0, 0.72);
+}
+
+.rpgui-frame-golden2 {
+  border-style: solid;
+  border-width: 12px;
+  border-image-source: url('/assets/rpgui/border-image-golden2.png');
+  border-image-repeat: repeat;
+  border-image-slice: 8 8 8 8;
+  border-image-width: 12px;
+  background: linear-gradient(
+    180deg,
+    rgba(14, 31, 44, 0.92) 0%,
+    rgba(7, 17, 29, 0.96) 100%
+  );
+  background-clip: padding-box;
+  box-shadow:
+    inset 0 0 22px rgba(0, 0, 0, 0.72),
+    0 12px 26px rgba(0, 0, 0, 0.78);
+}
+
+.rpgui-frame-stone {
+  position: relative;
+  border-style: solid;
+  border-width: 10px;
+  border-image-source: url('/assets/rpgui/border-image.png');
+  border-image-repeat: repeat;
+  border-image-slice: 6 6 6 6;
+  border-image-width: 10px;
+  background: linear-gradient(
+    180deg,
+    rgba(13, 28, 39, 0.9) 0%,
+    rgba(7, 16, 25, 0.95) 100%
+  );
+  background-clip: padding-box;
+  box-shadow:
+    inset 0 0 14px rgba(0, 0, 0, 0.65),
+    0 8px 20px rgba(0, 0, 0, 0.68);
+}
+
+.rpgui-frame-grey {
+  position: relative;
+  border-style: solid;
+  border-width: 6px;
+  border-image-source: url('/assets/rpgui/border-image-grey.png');
+  border-image-repeat: repeat;
+  border-image-slice: 3 3 3 3;
+  border-image-width: 6px;
+  background: linear-gradient(
+    180deg,
+    rgba(12, 26, 37, 0.9) 0%,
+    rgba(7, 15, 24, 0.95) 100%
+  );
+  background-clip: padding-box;
+  box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.65);
+}
+
+/* Sculpted RPGUI PNG Buttons — Dark-Fantasy Tinted with Rivet-Safe Padding */
+.rpgui-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding-left: 1.05rem;
+  padding-right: 1.05rem;
+  background-color: #365263;
+  background-image: url('/assets/rpgui/button.png');
+  background-blend-mode: multiply;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 100% 100%;
+  border: 1px solid rgba(206, 161, 122, 0.55);
+  color: #f7f1e3;
+  font-weight: 700;
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.98),
+    0 0 6px rgba(0, 0, 0, 0.85);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 200, 0.22),
+    0 3px 6px rgba(0, 0, 0, 0.65);
+  image-rendering: pixelated;
+  transition: filter 120ms ease, transform 100ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.rpgui-btn:hover:not(:disabled) {
+  background-color: #4b6f84;
+  background-image: url('/assets/rpgui/button-hover.png');
+  border-color: #f7c36a;
+  color: #fff6dc;
+  filter: brightness(1.1);
+}
+
+.rpgui-btn:active:not(:disabled) {
+  background-image: url('/assets/rpgui/button-down.png');
+  transform: translateY(1px);
+}
+
+.rpgui-btn:disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.rpgui-btn-golden {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.38rem;
+  padding-left: 0.9rem;
+  padding-right: 0.9rem;
+  background-color: #7d2922;
+  background-image: url('/assets/rpgui/button-golden.png');
+  background-blend-mode: multiply;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 100% 100%;
+  border: 1px solid #e59a38;
+  color: #fff7e2;
+  font-weight: 800;
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.98),
+    0 0 6px rgba(0, 0, 0, 0.9);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 232, 170, 0.38),
+    0 3px 8px rgba(0, 0, 0, 0.72);
+  image-rendering: pixelated;
+  transition: filter 120ms ease, transform 100ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.rpgui-btn-golden:hover:not(:disabled) {
+  background-color: #9e342a;
+  background-image: url('/assets/rpgui/button-golden-hover.png');
+  border-color: #fde68a;
+  color: #ffffff;
+  filter: drop-shadow(0 0 8px rgba(229, 154, 56, 0.55));
+}
+
+.rpgui-btn-golden:active:not(:disabled) {
+  background-image: url('/assets/rpgui/button-golden-down.png');
+  transform: translateY(1px);
+}
+
+.rpgui-btn-golden:disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+/* Ornate RPGUI Horizontal Dividers */
+.rpgui-hr-golden {
+  display: block;
+  border: 0;
+  height: 10px;
+  width: 100%;
+  background: url('/assets/rpgui/hr-golden.png') no-repeat center;
+  background-size: 100% 100%;
+  image-rendering: pixelated;
+  opacity: 0.92;
+}
+
+.rpgui-hr {
+  display: block;
+  border: 0;
+  height: 8px;
+  width: 100%;
+  background: url('/assets/rpgui/hr.png') no-repeat center;
+  background-size: 100% 100%;
+  image-rendering: pixelated;
+  opacity: 0.85;
+}
+
+/* Recessed RPGUI Equipment / Inventory Slot */
+.rpgui-slot {
+  background:
+    radial-gradient(circle at 50% 40%, rgba(30, 58, 74, 0.82) 0%, rgba(9, 19, 28, 0.96) 100%);
+  border: 2px solid #8a6a3b;
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.92),
+    inset 0 0 0 1px rgba(229, 154, 56, 0.35),
+    0 2px 4px rgba(0, 0, 0, 0.65);
+}
+
+/* RPGUI Golden Range Slider */
+.rpgui-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 18px;
+  background: transparent;
+}
+
+.rpgui-range::-webkit-slider-runnable-track {
+  height: 10px;
+  background: url('/assets/rpgui/slider-track-golden.png') repeat-x center;
+  background-size: auto 100%;
+  border-left: 4px solid #c99244;
+  border-right: 4px solid #c99244;
+  image-rendering: pixelated;
+}
+
+.rpgui-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 22px;
+  margin-top: -6px;
+  background: url('/assets/rpgui/slider-thumb-golden.png') no-repeat center;
+  background-size: contain;
+  image-rendering: pixelated;
+  border: 0;
+}
+
+.rpgui-range::-moz-range-track {
+  height: 10px;
+  background: url('/assets/rpgui/slider-track-golden.png') repeat-x center;
+  background-size: auto 100%;
+  image-rendering: pixelated;
+}
+
+.rpgui-range::-moz-range-thumb {
+  width: 18px;
+  height: 22px;
+  background: url('/assets/rpgui/slider-thumb-golden.png') no-repeat center;
+  background-size: contain;
+  image-rendering: pixelated;
+  border: 0;
+}
+
+/* RPGUI Dark Engraved Select Dropdown */
+.rpgui-select {
+  background-color: #0b1b26;
+  color: #f5ecd7;
+  border: 2px solid #c99244;
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.85),
+    0 3px 6px rgba(0, 0, 0, 0.65);
+  outline: none;
+}
+
+.rpgui-select:hover,
+.rpgui-select:focus {
+  border-color: #f7c36a;
+  background-color: #102634;
+}
+
+.rpgui-select option {
+  background-color: #0b1924;
+  color: #f5ecd7;
+}
+
+/* ========================================================================= */
+/* v6.3 — ORNATE GOTHIC MERCENARY GUILD SHOP (GRAND KINGDOM INSPIRED)        */
+/* ========================================================================= */
+
+.gk-shop-stage {
+  background:
+    radial-gradient(circle at 52% 42%, rgba(132, 86, 46, 0.24) 0%, rgba(44, 24, 18, 0.36) 44%, rgba(9, 12, 16, 0.94) 82%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(206, 161, 122, 0.025) 0px,
+      rgba(206, 161, 122, 0.025) 1px,
+      transparent 1px,
+      transparent 48px
+    ),
+    linear-gradient(180deg, rgba(26, 20, 17, 0.95) 0%, rgba(12, 11, 13, 0.97) 100%);
+  border: 2px solid #9e7542;
+  box-shadow:
+    inset 0 0 48px rgba(0, 0, 0, 0.82),
+    0 12px 28px rgba(0, 0, 0, 0.8);
+}
+
+.gk-subtitle-ribbon {
+  background: linear-gradient(90deg, transparent 0%, rgba(18, 12, 10, 0.9) 18%, rgba(36, 22, 16, 0.94) 50%, rgba(18, 12, 10, 0.9) 82%, transparent 100%);
+  border-top: 1px solid rgba(201, 146, 68, 0.55);
+  border-bottom: 1px solid rgba(201, 146, 68, 0.45);
+}
+
+.gk-reputation-plaque {
+  background: linear-gradient(180deg, rgba(44, 34, 27, 0.94) 0%, rgba(22, 17, 15, 0.97) 100%);
+  border: 2px solid #a67f4c;
+  border-left: 4px solid #c99244;
+  border-right: 4px solid #c99244;
+  outline: 1px solid rgba(247, 195, 106, 0.26);
+  outline-offset: -4px;
+  box-shadow:
+    inset 0 0 16px rgba(0, 0, 0, 0.78),
+    0 4px 12px rgba(0, 0, 0, 0.75);
+}
+
+.gk-guild-banner {
+  background:
+    radial-gradient(circle at 12px 50%, #e5b869 0px, #6c4620 2.5px, transparent 4px),
+    radial-gradient(circle at calc(100% - 12px) 50%, #e5b869 0px, #6c4620 2.5px, transparent 4px),
+    linear-gradient(180deg, #3c2921 0%, #241814 55%, #170f0d 100%);
+  border-top: 2px solid #c99244;
+  border-bottom: 2px solid #754e27;
+  border-left: 1px solid #8f6534;
+  border-right: 1px solid #8f6534;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 226, 165, 0.28),
+    inset 0 -2px 6px rgba(0, 0, 0, 0.72),
+    0 4px 10px rgba(0, 0, 0, 0.75);
+}
+
+.gk-cat-btn {
+  position: relative;
+  background:
+    linear-gradient(90deg, rgba(96, 56, 40, 0.5) 0%, rgba(30, 21, 20, 0.94) 14%, rgba(22, 16, 17, 0.96) 86%, rgba(96, 56, 40, 0.5) 100%);
+  border-top: 2px solid #825d3b;
+  border-bottom: 2px solid #47301e;
+  border-left: 3px solid #a87b46;
+  border-right: 3px solid #a87b46;
+  color: #e6dac4;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 224, 172, 0.16),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.8),
+    0 3px 6px rgba(0, 0, 0, 0.7);
+  transition:
+    background 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease,
+    transform 120ms ease;
+}
+
+.gk-cat-btn:hover {
+  border-color: #e5b05c;
+  color: #fff6dc;
+  background:
+    linear-gradient(90deg, rgba(146, 44, 34, 0.68) 0%, rgba(58, 22, 22, 0.95) 18%, rgba(44, 18, 20, 0.96) 82%, rgba(146, 44, 34, 0.68) 100%);
+}
+
+.gk-cat-btn.active {
+  background:
+    linear-gradient(90deg, #982b24 0%, #61191d 16%, #451216 50%, #61191d 84%, #982b24 100%);
+  border-top-color: #f7c976;
+  border-bottom-color: #c88636;
+  border-left-color: #f7c976;
+  border-right-color: #f7c976;
+  color: #fff9e8;
+  box-shadow:
+    inset 0 0 14px rgba(245, 166, 66, 0.28),
+    0 0 12px rgba(178, 44, 34, 0.5),
+    0 4px 10px rgba(0, 0, 0, 0.85);
+}
+
+.gk-showcase-card {
+  position: relative;
+  background:
+    linear-gradient(180deg, #523520 0%, #2e1d13 8%, #1d1310 92%, #472e1c 100%);
+  border: 2px solid #c99244;
+  outline: 1px solid #5e3e1f;
+  outline-offset: -5px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 228, 168, 0.45),
+    inset 0 0 18px rgba(0, 0, 0, 0.85),
+    0 8px 18px rgba(0, 0, 0, 0.78);
+  transition: transform 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.gk-showcase-card:hover {
+  border-color: #f7c36a;
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 236, 188, 0.6),
+    0 0 16px rgba(229, 154, 56, 0.28),
+    0 10px 22px rgba(0, 0, 0, 0.86);
+}
+
+.gk-showcase-card.selected {
+  border-color: #fde68a;
+  box-shadow:
+    inset 0 0 16px rgba(229, 154, 56, 0.22),
+    0 0 18px rgba(229, 154, 56, 0.38),
+    0 10px 24px rgba(0, 0, 0, 0.9);
+}
+
+.gk-velvet-checker {
+  background-color: #341216;
+  background-image:
+    linear-gradient(45deg, rgba(102, 24, 33, 0.46) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(102, 24, 33, 0.46) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(102, 24, 33, 0.46) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(102, 24, 33, 0.46) 75%);
+  background-size: 26px 26px;
+  background-position: 0 0, 0 13px, 13px -13px, -13px 0;
+  box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.82);
+}
+
+.gk-ledger-box {
+  background: linear-gradient(180deg, rgba(28, 23, 21, 0.94) 0%, rgba(13, 12, 13, 0.97) 100%);
+  border: 2px solid #967249;
+  outline: 1px solid rgba(206, 161, 122, 0.25);
+  outline-offset: -4px;
+  box-shadow:
+    inset 0 0 14px rgba(0, 0, 0, 0.8),
+    0 4px 12px rgba(0, 0, 0, 0.72);
+}
+
+.gk-bottom-ticker {
+  background: linear-gradient(180deg, #090b0e 0%, #040507 100%);
+  border-top: 2px solid #a8824e;
+  box-shadow: inset 0 1px 0 rgba(255, 228, 174, 0.25);
+}
+
+/* ========================================================================= */
+/* v6.3 — AZGAAR FANTASY ATLAS CONTROLS & CARTOGRAPHY CHROME                 */
+/* ========================================================================= */
+
+.azgaar-pill-btn {
+  background: linear-gradient(180deg, #162b38 0%, #0b1822 100%);
+  border: 1px solid #486b7d;
+  color: #cbd7dc;
+  font-weight: 700;
+  transition: border-color 120ms ease, color 120ms ease, background 120ms ease;
+}
+
+.azgaar-pill-btn:hover {
+  border-color: #e59a38;
+  color: #fff6dc;
+}
+
+.azgaar-pill-btn.active {
+  background: linear-gradient(180deg, #8e2d25 0%, #5c161e 100%);
+  border-color: #f7c36a;
+  color: #fff7e2;
+  box-shadow: inset 0 1px 0 rgba(255, 226, 165, 0.35);
+}
+
+/* ========================================================================= */
+/* v6.4 — PSX / PS2 / PSP HIGH-DEFINITION CONSOLE UI SYSTEM (DISSIDIA ERA)   */
+/* Reusable classes: .wid-panel-bevel, .wid-tab-sculpted, .wid-bar-groove,   */
+/* .wid-medallion, .wid-chassis-rail, .wid-diamond-marker, .wid-attr-cell    */
+/* ========================================================================= */
+
+.wid-bevel-shell {
+  padding: 1.5px;
+  clip-path: polygon(
+    12px 0,
+    calc(100% - 12px) 0,
+    100% 12px,
+    100% calc(100% - 12px),
+    calc(100% - 12px) 100%,
+    12px 100%,
+    0 calc(100% - 12px),
+    0 12px
+  );
+  background: linear-gradient(
+    145deg,
+    rgba(148, 174, 206, 0.62) 0%,
+    #35455b 26%,
+    #141c28 62%,
+    rgba(229, 154, 56, 0.45) 100%
+  );
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.72));
+}
+
+.wid-bevel-shell-sm {
+  padding: 1.5px;
+  clip-path: polygon(
+    8px 0,
+    calc(100% - 8px) 0,
+    100% 8px,
+    100% calc(100% - 8px),
+    calc(100% - 8px) 100%,
+    8px 100%,
+    0 calc(100% - 8px),
+    0 8px
+  );
+  background: linear-gradient(
+    145deg,
+    rgba(148, 174, 206, 0.58) 0%,
+    #2e3c50 32%,
+    #0f151e 72%,
+    rgba(206, 161, 122, 0.42) 100%
+  );
+  filter: drop-shadow(0 5px 12px rgba(0, 0, 0, 0.68));
+}
+
+.wid-panel-bevel {
+  clip-path: polygon(
+    11px 0,
+    calc(100% - 11px) 0,
+    100% 11px,
+    100% calc(100% - 11px),
+    calc(100% - 11px) 100%,
+    11px 100%,
+    0 calc(100% - 11px),
+    0 11px
+  );
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 255, 255, 0.018) 0px,
+      rgba(255, 255, 255, 0.018) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    linear-gradient(165deg, rgba(30, 40, 54, 0.84) 0%, rgba(11, 16, 24, 0.82) 55%, rgba(8, 12, 19, 0.88) 100%);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 1px solid rgba(116, 142, 174, 0.34);
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.22),
+    inset -2px -2px 0 rgba(0, 0, 0, 0.65);
+}
+
+.wid-panel-bevel-sm {
+  clip-path: polygon(
+    7px 0,
+    calc(100% - 7px) 0,
+    100% 7px,
+    100% calc(100% - 7px),
+    calc(100% - 7px) 100%,
+    7px 100%,
+    0 calc(100% - 7px),
+    0 7px
+  );
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 255, 255, 0.018) 0px,
+      rgba(255, 255, 255, 0.018) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    linear-gradient(165deg, rgba(28, 37, 50, 0.84) 0%, rgba(11, 16, 24, 0.82) 60%, rgba(8, 12, 18, 0.88) 100%);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 1px solid rgba(116, 142, 174, 0.32);
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.22),
+    inset -2px -2px 0 rgba(0, 0, 0, 0.65);
+}
+
+/* Sculpted Dissidia PSP Blade Tabs & Buttons */
+.wid-tab-sculpted {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  clip-path: polygon(
+    8px 0,
+    calc(100% - 8px) 0,
+    100% 50%,
+    calc(100% - 8px) 100%,
+    8px 100%,
+    0 50%
+  );
+  background: linear-gradient(
+    180deg,
+    #314054 0%,
+    #1f2a3a 47%,
+    #131b26 53%,
+    #1b2534 100%
+  );
+  color: #d6dfe9;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.72),
+    inset 1px 0 0 rgba(255, 255, 255, 0.14),
+    inset -1px 0 0 rgba(0, 0, 0, 0.55);
+  transition:
+    background 140ms ease,
+    color 140ms ease,
+    transform 120ms ease,
+    filter 140ms ease;
+  cursor: pointer;
+}
+
+.wid-tab-sculpted:hover {
+  background: linear-gradient(
+    180deg,
+    #40546e 0%,
+    #28374b 47%,
+    #1a2534 53%,
+    #243245 100%
+  );
+  color: #fff6e0;
+  filter: drop-shadow(0 0 6px rgba(229, 154, 56, 0.35));
+}
+
+.wid-tab-sculpted:active {
+  transform: translateY(1px);
+}
+
+.wid-tab-sculpted.active {
+  background: linear-gradient(
+    180deg,
+    #4585e8 0%,
+    #2253b2 46%,
+    #153780 54%,
+    #2663cc 100%
+  );
+  color: #ffffff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+  box-shadow:
+    inset 0 1px 0 rgba(218, 240, 255, 0.72),
+    inset 0 -2px 0 rgba(6, 18, 52, 0.82),
+    inset 0 0 12px rgba(96, 186, 255, 0.42);
+  filter: drop-shadow(0 0 8px rgba(59, 130, 246, 0.58));
+}
+
+.wid-tab-sculpted.active-warm {
+  background: linear-gradient(
+    180deg,
+    #b63d33 0%,
+    #7b1e23 46%,
+    #521217 54%,
+    #8c2427 100%
+  );
+  color: #fff8e6;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 226, 174, 0.65),
+    inset 0 -2px 0 rgba(36, 4, 8, 0.85),
+    inset 0 0 12px rgba(229, 154, 56, 0.35);
+  filter: drop-shadow(0 0 7px rgba(229, 154, 56, 0.46));
+}
+
+/* Physical Console Shoulder Trigger (L1 / R1) */
+.wid-shoulder-trigger {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  clip-path: polygon(4px 0, calc(100% - 4px) 0, 100% 4px, 100% 100%, 0 100%, 0 4px);
+  background: linear-gradient(180deg, #4b5c72 0%, #2a3545 48%, #151c27 100%);
+  color: #eef4fb;
+  border: 1px solid rgba(176, 198, 224, 0.42);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.78),
+    0 2px 4px rgba(0, 0, 0, 0.65);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  transition: background 120ms ease, color 120ms ease, transform 120ms ease;
+  cursor: pointer;
+}
+
+.wid-shoulder-trigger:hover {
+  background: linear-gradient(180deg, #627794 0%, #37475d 48%, #1d2634 100%);
+  color: #fde68a;
+  border-color: rgba(247, 195, 106, 0.75);
+}
+
+.wid-shoulder-trigger:active {
+  transform: translateY(1px);
+}
+
+/* Recessed Classic PS2/PSP Status Bar Groove (10px–14px thick) */
+.wid-bar-groove {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  background: linear-gradient(180deg, #05090e 0%, #0c141f 55%, #162130 100%);
+  border: 1px solid rgba(114, 138, 168, 0.46);
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.92),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.14),
+    0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.wid-bar-fill {
+  position: relative;
+  height: 100%;
+  transition: width 180ms ease-out;
+}
+
+.wid-bar-fill::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 50% 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.38) 0%, rgba(255, 255, 255, 0.04) 100%);
+  pointer-events: none;
+}
+
+.wid-bar-fill-hp {
+  background: linear-gradient(90deg, #7f1022 0%, #c81e3a 55%, #fb4e68 100%);
+  box-shadow: 0 0 10px rgba(244, 63, 94, 0.48);
+}
+
+.wid-bar-fill-ene {
+  background: linear-gradient(90deg, #0d3d8c 0%, #0ea5e9 58%, #38f2ff 100%);
+  box-shadow: 0 0 10px rgba(34, 211, 238, 0.5);
+}
+
+.wid-bar-fill-ad {
+  background: linear-gradient(90deg, #991b1b 0%, #dc2626 50%, #fb923c 100%);
+  box-shadow: 0 0 8px rgba(249, 115, 22, 0.4);
+}
+
+.wid-bar-fill-dex {
+  background: linear-gradient(90deg, #065f46 0%, #10b981 58%, #5eead4 100%);
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.42);
+}
+
+.wid-bar-fill-vigor {
+  background: linear-gradient(90deg, #92400e 0%, #d97706 55%, #fcd34d 100%);
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.42);
+}
+
+.wid-bar-fill-intuition {
+  background: linear-gradient(90deg, #4c1d95 0%, #7c3aed 56%, #c084fc 100%);
+  box-shadow: 0 0 8px rgba(168, 85, 247, 0.45);
+}
+
+.wid-bar-fill-spirit {
+  background: linear-gradient(90deg, #0e4a6b 0%, #06b6d4 58%, #67e8f9 100%);
+  box-shadow: 0 0 8px rgba(6, 182, 212, 0.45);
+}
+
+/* Sculpted Metallic Portrait Medallion (Roster Rail & Exploration NPCs) */
+.wid-medallion {
+  position: relative;
+  border-radius: 9999px;
+  padding: 2.5px;
+  background: linear-gradient(
+    145deg,
+    #8fa6bf 0%,
+    #3b4b60 32%,
+    #161e2b 68%,
+    #6d563c 100%
+  );
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.35),
+    inset -2px -2px 2px rgba(0, 0, 0, 0.8),
+    0 4px 10px rgba(0, 0, 0, 0.72);
+  transition: transform 150ms ease, box-shadow 150ms ease, background 150ms ease;
+  cursor: pointer;
+}
+
+.wid-medallion:hover {
+  transform: scale(1.05);
+  background: linear-gradient(145deg, #f7c36a 0%, #996c32 42%, #293648 75%, #e59a38 100%);
+  box-shadow:
+    0 0 0 1px rgba(247, 195, 106, 0.75),
+    0 0 12px rgba(229, 154, 56, 0.45),
+    0 5px 12px rgba(0, 0, 0, 0.82);
+}
+
+.wid-medallion.active {
+  background: linear-gradient(145deg, #fff1c2 0%, #e59a38 38%, #8f2d24 72%, #f7c36a 100%);
+  box-shadow:
+    0 0 0 2px #f7c36a,
+    0 0 16px rgba(245, 158, 11, 0.72),
+    0 6px 14px rgba(0, 0, 0, 0.85);
+}
+
+.wid-medallion-well {
+  width: 100%;
+  height: 100%;
+  border-radius: 9999px;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 30%, #243b4e 0%, #0d1722 72%, #050a10 100%);
+  box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.92);
+}
+
+/* Vertical Metallic Riveted Chassis Rail (Characters Right Rail) */
+.wid-chassis-rail {
+  position: relative;
+  background:
+    radial-gradient(circle at 9px 9px, #7b8fa8 0px, #2b3646 2px, #0b1018 3.5px, transparent 4.5px),
+    radial-gradient(circle at calc(100% - 9px) 9px, #7b8fa8 0px, #2b3646 2px, #0b1018 3.5px, transparent 4.5px),
+    radial-gradient(circle at 9px calc(100% - 9px), #7b8fa8 0px, #2b3646 2px, #0b1018 3.5px, transparent 4.5px),
+    radial-gradient(circle at calc(100% - 9px) calc(100% - 9px), #7b8fa8 0px, #2b3646 2px, #0b1018 3.5px, transparent 4.5px),
+    linear-gradient(90deg, #273344 0%, #17202d 18%, #101722 82%, #232e3e 100%);
+  border: 1.5px solid rgba(126, 150, 180, 0.48);
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.22),
+    inset -2px -2px 0 rgba(0, 0, 0, 0.72),
+    0 8px 20px rgba(0, 0, 0, 0.75);
+}
+
+/* Recessed Attribute Grid Cell (15 Attributes 3x5 Grid) */
+.wid-attr-cell {
+  background: linear-gradient(180deg, rgba(7, 12, 19, 0.84) 0%, rgba(13, 21, 32, 0.78) 100%);
+  border: 1px solid rgba(82, 108, 138, 0.45);
+  box-shadow:
+    inset 2px 2px 5px rgba(0, 0, 0, 0.85),
+    inset -1px -1px 0 rgba(255, 255, 255, 0.1);
+  transition: border-color 140ms ease, background 140ms ease, box-shadow 140ms ease;
+}
+
+.wid-attr-cell:hover {
+  border-color: rgba(247, 195, 106, 0.78);
+  background: linear-gradient(180deg, rgba(16, 28, 42, 0.9) 0%, rgba(10, 17, 27, 0.88) 100%);
+  box-shadow:
+    inset 2px 2px 5px rgba(0, 0, 0, 0.85),
+    0 0 8px rgba(229, 154, 56, 0.25);
+}
+
+/* Discreet Luminous Diamond Scene Marker (Exploration 2D) */
+@keyframes widDiamondPulse {
+  0%, 100% {
+    box-shadow:
+      0 0 0 1px rgba(255, 255, 255, 0.25),
+      0 0 10px var(--wid-marker-glow, rgba(56, 189, 248, 0.55)),
+      inset 0 0 8px rgba(0, 0, 0, 0.7);
+  }
+  50% {
+    box-shadow:
+      0 0 0 4px var(--wid-marker-ring, rgba(56, 189, 248, 0.2)),
+      0 0 18px var(--wid-marker-glow, rgba(56, 189, 248, 0.85)),
+      inset 0 0 8px rgba(0, 0, 0, 0.6);
+  }
+}
+
+.wid-diamond-marker {
+  width: 32px;
+  height: 32px;
+  transform: rotate(45deg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, rgba(16, 26, 38, 0.9) 0%, rgba(8, 13, 21, 0.94) 100%);
+  border: 2px solid var(--wid-marker-border, #38bdf8);
+  animation: widDiamondPulse 2.6s ease-in-out infinite;
+  transition: transform 150ms ease, background 150ms ease, border-color 150ms ease;
+  cursor: pointer;
+}
+
+.wid-diamond-marker:hover,
+.wid-diamond-marker.active {
+  transform: rotate(45deg) scale(1.18);
+  background: linear-gradient(135deg, rgba(32, 48, 68, 0.96) 0%, rgba(15, 24, 38, 0.98) 100%);
+  border-color: #fde68a;
+  box-shadow:
+    0 0 0 3px rgba(247, 195, 106, 0.35),
+    0 0 22px rgba(247, 195, 106, 0.82);
+}
+
+.wid-diamond-marker-inner {
+  transform: rotate(-45deg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ============================================================================
+ * CLASSIC JRPG WINDOW SKIN — Disgaea 5 / Final Fantasy IX / 7th Dragon
+ * Unified silver-bevel slate windows, Chakra Petch + Plus Jakarta Sans >=14px,
+ * tabular-nums, hard black text-shadow (2px 2px 0 #000), zero nested boxes.
+ * ============================================================================ */
+
+.rpg-screen-backdrop {
+  background:
+    radial-gradient(ellipse 75% 65% at 24% 48%, rgba(44, 62, 92, 0.34) 0%, rgba(10, 14, 22, 0) 68%),
+    linear-gradient(180deg, #0d131d 0%, #080c13 100%);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+@layer components {
+  .rpg-window {
+    position: relative;
+  }
+}
+
+.rpg-window {
+  background:
+    repeating-linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.022) 0px,
+      rgba(255, 255, 255, 0.022) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    linear-gradient(180deg, #1e2838 0%, #111722 100%);
+  border: 2px solid #8c9fae;
+  outline: 1px solid #000000;
+  box-shadow:
+    inset 1px 1px 0px #c5d4e0,
+    inset -1px -1px 0px #3a4654,
+    0 10px 24px rgba(0, 0, 0, 0.68);
+  border-radius: 3px;
+}
+
+.rpg-title {
+  font-family: 'Chakra Petch', sans-serif;
+  font-weight: 700;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 2px 2px 0px #000000;
+}
+
+.rpg-label {
+  font-family: 'Chakra Petch', sans-serif;
+  font-weight: 700;
+  color: #ebd084;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 2px 2px 0px #000000;
+}
+
+.rpg-value {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-weight: 600;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 2px 2px 0px #000000;
+}
+
+.rpg-text {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-weight: 600;
+  color: #ffffff;
+  text-shadow: 2px 2px 0px #000000;
+}
+
+.rpg-btn {
+  font-family: 'Chakra Petch', sans-serif;
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1.2;
+  color: #dce6f0;
+  text-shadow: 2px 2px 0px #000000;
+  background: linear-gradient(180deg, #273549 0%, #161f2d 100%);
+  border: 2px solid #8c9fae;
+  outline: 1px solid #000000;
+  box-shadow:
+    inset 1px 1px 0px #c5d4e0,
+    inset -1px -1px 0px #3a4654;
+  border-radius: 2px;
+  transition: background-color 110ms ease, color 110ms ease, border-color 110ms ease;
+  cursor: pointer;
+}
+
+.rpg-btn:hover:not(:disabled) {
+  background: linear-gradient(180deg, #334661 0%, #1d293b 100%);
+  border-color: #c5d4e0;
+  color: #ffffff;
+}
+
+.rpg-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.rpg-btn.active {
+  background: linear-gradient(180deg, #395070 0%, #223147 100%);
+  border-color: #ebd084;
+  color: #ebd084;
+  box-shadow:
+    inset 1px 1px 0px #f5e2ad,
+    inset -1px -1px 0px #3a4654;
+}
+
+.rpg-tab {
+  font-family: 'Chakra Petch', sans-serif;
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1.2;
+  color: #b9cad8;
+  text-shadow: 2px 2px 0px #000000;
+  background: linear-gradient(180deg, #1b2434 0%, #111722 100%);
+  border-bottom: 3px solid transparent;
+  transition: color 110ms ease, border-color 110ms ease, background-color 110ms ease;
+  cursor: pointer;
+}
+
+.rpg-tab:hover {
+  color: #ffffff;
+  background: linear-gradient(180deg, #263348 0%, #17202e 100%);
+}
+
+.rpg-tab.active {
+  color: #ebd084;
+  background: linear-gradient(180deg, #2d3e57 0%, #1a2434 100%);
+  border-bottom: 3px solid #ebd084;
+}
+
+.rpg-bar-track {
+  background: #090d14;
+  border: 2px solid #758899;
+  outline: 1px solid #000000;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.9);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.rpg-bar-hp {
+  background: linear-gradient(90deg, #d96b27 0%, #f5c242 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.rpg-bar-ene {
+  background: linear-gradient(90deg, #2274c7 0%, #4ce0f5 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.rpg-stat-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 2px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.rpg-nav-btn {
+  font-family: 'Chakra Petch', 'Plus Jakarta Sans', sans-serif;
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1.2;
+  color: #d8e3ee;
+  text-shadow: 2px 2px 0px #000000;
+  background: linear-gradient(180deg, #212c3c 0%, #18202c 100%);
+  border: 2px solid #8c9fae;
+  outline: 1px solid #000000;
+  box-shadow:
+    inset 1px 1px 0px #c5d4e0,
+    inset -1px -1px 0px #3a4654;
+  border-radius: 2px;
+  transition: background-color 110ms ease, border-color 110ms ease, color 110ms ease;
+  cursor: pointer;
+}
+
+.rpg-nav-btn:hover {
+  background: linear-gradient(180deg, #2b3a50 0%, #1c2738 100%);
+  border-color: #c5d4e0;
+  color: #ffffff;
+}
+
+.rpg-nav-btn.active {
+  background: linear-gradient(180deg, #345f9e 0%, #254473 100%);
+  border-color: #ebd084;
+  color: #ffffff;
+  box-shadow:
+    inset 1px 1px 0px #8eb8f0,
+    inset -1px -1px 0px #15294a;
+}
+
+.rpg-roster-plate {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  background: linear-gradient(180deg, #212c3c 0%, #151c27 100%);
+  border: 2px solid #6e8191;
+  outline: 1px solid #000000;
+  box-shadow:
+    inset 1px 1px 0px #a8bac9,
+    inset -1px -1px 0px #2b3642;
+  border-radius: 2px;
+  color: #ffffff;
+  font-family: 'Chakra Petch', 'Plus Jakarta Sans', sans-serif;
+  font-weight: 700;
+  font-size: 14px;
+  text-shadow: 2px 2px 0px #000000;
+  transition: background-color 110ms ease, border-color 110ms ease;
+  cursor: pointer;
+}
+
+.rpg-roster-plate:hover {
+  background: linear-gradient(180deg, #2b3a50 0%, #1c2738 100%);
+  border-color: #c5d4e0;
+}
+
+.rpg-roster-plate.active {
+  background: linear-gradient(180deg, #345f9e 0%, #254473 100%);
+  border-color: #ebd084;
+  box-shadow:
+    inset 1px 1px 0px #8eb8f0,
+    inset -1px -1px 0px #15294a;
+}
+
+

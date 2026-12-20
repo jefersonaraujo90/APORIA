@@ -1,0 +1,8 @@
+{
+  "name": "Aenara (Wid) — Motor Híbrido \u0026 Crônica Oficial (v6.1)",
+  "description": "Edição Oficial (v6.1) do RPG Tático e Crônica Literária de Dark Fantasy Aenara (Wid). Arquitetura híbrida otimizada: Exploração 2D em Panorama 180°, Combate Tático 2.5D por Zonas Anatômicas e Distância em Blocos, Visualizador 3D (.GLB com Rig) isolado para retratos e Fissuras (com mapa 3D hibernado a 0 MB de RAM), e interface tátil anos 90/2000 em Azul-Petróleo, Vinho e Dossiês em Papel Quente (#ebe1cc) sem resumos.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
