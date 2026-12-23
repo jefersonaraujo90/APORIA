@@ -1,15 +1,28 @@
-CC0 1.0 Universal (CC0 1.0) Public Domain Dedication
-=====================================================
+FANTASY WEAPONS: FREE SAMPLE - LICENSE
+Copyright (c) 2026 Arkast Studio
 
-The 3D Fantasy Weapons Pack by Polyy (https://polyy.ai) is dedicated to the public
-domain under CC0 1.0. To the extent possible under law, the author has waived all
-copyright and related or neighboring rights to this work.
+By downloading or purchasing this pack you get a worldwide, non-exclusive,
+perpetual, royalty-free license to:
 
-You can copy, modify, distribute and use the models, even for commercial
-purposes, all without asking permission. No attribution is required (but
-appreciated).
+  - Use the models and textures in any number of personal or commercial
+    projects (games, apps, films, videos, renders, prototypes, game jams).
+  - Modify them in any way (recolor, remesh, cut, combine).
+  - Sell and distribute your finished project that includes them.
 
-The one thing we ask (not a legal condition): please don't resell this pack
-unmodified as your own asset pack.
+Credit is appreciated but not required.
 
-Full legal text: https://creativecommons.org/publicdomain/zero/1.0/legalcode
+You may NOT:
+
+  - Resell, share, or redistribute the models or textures as standalone
+    assets or as part of another asset pack, original or modified, paid
+    or free.
+  - Upload them to asset stores, model sites, or public repositories
+    where others can download them as files.
+  - Claim that you created the original models.
+  - Use them to train or fine-tune AI or machine-learning models.
+
+If your game or app must ship the files in a readable format (for example
+an open-source project), that is allowed as long as the files are part of
+the project and not offered as a separate asset download.
+
+THE ASSETS ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
