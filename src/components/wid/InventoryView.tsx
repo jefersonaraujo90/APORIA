@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Backpack,
+  Box,
   Check,
   RotateCcw,
   Search,
@@ -32,6 +33,12 @@ import {
   type WeaponFaixaId,
 } from '../../data/widCatalogV58';
 import {
+  PSX_3D_RANKED_WEAPONS,
+  PSX_3D_WEAPONS_MAP,
+  type PsxWeaponFinishId,
+  resolvePsx3DModelForWeapon,
+} from '../../data/psxAssets';
+import {
   type EnePhysiologyState,
   LIGHT_CONDUCTORS,
   type LightConductorId,
@@ -52,7 +59,12 @@ import {
   revokeMediaEntries,
   saveCustomMedia,
 } from '../../game/mediaVault';
+import { PsxWeaponViewer3D } from './PsxWeaponViewer3D';
 import { WeaponCardThumbnail, WeaponShowcaseArt } from './WeaponShowcaseArt';
+import {
+  APORIA_GITHUB_WEAPONS_MAP,
+  APORIA_GITHUB_WEAPONS_SPEC_MAP,
+} from '../../data/aporiaGithubPack';
 
 interface InventoryViewProps {
   activeCharacter: RosterCharacter;
@@ -60,6 +72,8 @@ interface InventoryViewProps {
   onSelectInvSub: (sub: InvSubTab) => void;
   weaponId: string;
   onSelectWeapon: (id: string) => void;
+  psxWeaponFinishId?: PsxWeaponFinishId;
+  onSelectPsxWeaponFinish?: (id: PsxWeaponFinishId) => void;
   spiralQuality: SpiralQuality;
   onSelectSpiralQuality: (q: SpiralQuality) => void;
   enePhysiology: EnePhysiologyState;
@@ -70,9 +84,15 @@ interface InventoryViewProps {
   equipmentLoad: EquipmentLoadSummary;
   carryLimits: CharacterCarryLimits;
   collectedExplorationItems?: readonly string[];
+  editMode?: boolean;
 }
 
-type WeaponListFilter = 'ALL' | 'CHAINS' | WeaponFaixaId;
+type WeaponListFilter = 'ALL' | 'PSX3D' | 'CHAINS' | WeaponFaixaId;
+
+const ALL_INVENTORY_WEAPONS: readonly RankedWeaponItem[] = [
+  ...PSX_3D_RANKED_WEAPONS,
+  ...RANKED_WEAPONS_V58,
+];
 
 const ALL_SHOP_ITEMS = SHOP_CATEGORIES.flatMap((c) => c.items);
 
@@ -153,6 +173,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
   onSelectInvSub,
   weaponId,
   onSelectWeapon,
+  psxWeaponFinishId,
+  onSelectPsxWeaponFinish,
   spiralQuality,
   onSelectSpiralQuality,
   enePhysiology,
@@ -163,10 +185,13 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
   equipmentLoad,
   carryLimits,
   collectedExplorationItems = [],
+  editMode = false,
 }) => {
   const [weaponFilter, setWeaponFilter] = useState<WeaponListFilter>('ALL');
   const [weaponSearch, setWeaponSearch] = useState('');
   const [inspectedWeaponId, setInspectedWeaponId] = useState<string>(weaponId);
+  const [localPsxFinishId, setLocalPsxFinishId] = useState<PsxWeaponFinishId>('oxidado');
+  const [prefer3DWeaponShowcase, setPrefer3DWeaponShowcase] = useState<boolean>(true);
   const [selectedArmorGrade, setSelectedArmorGrade] = useState<number>(3);
   const [selectedConductorId, setSelectedConductorId] = useState<LightConductorId>(
     enePhysiology.conductor,
@@ -178,6 +203,12 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
   const [uploadNotice, setUploadNotice] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
+  const activePsxFinishId = psxWeaponFinishId ?? localPsxFinishId;
+  const handleSelectPsxFinish = (id: PsxWeaponFinishId) => {
+    setLocalPsxFinishId(id);
+    onSelectPsxWeaponFinish?.(id);
+  };
+
   useEffect(() => {
     setInspectedWeaponId(weaponId);
   }, [weaponId]);
@@ -187,12 +218,24 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
   }, [enePhysiology.conductor]);
 
   const rankedWeapon = useMemo(
-    () => RANKED_WEAPONS_MAP[inspectedWeaponId] ?? RANKED_WEAPONS_V58[0],
+    () =>
+      APORIA_GITHUB_WEAPONS_MAP[inspectedWeaponId] ??
+      PSX_3D_WEAPONS_MAP[inspectedWeaponId] ??
+      RANKED_WEAPONS_MAP[inspectedWeaponId] ??
+      RANKED_WEAPONS_V58[0],
     [inspectedWeaponId],
   );
   const equippedRankedWeapon = useMemo(
-    () => RANKED_WEAPONS_MAP[weaponId] ?? RANKED_WEAPONS_V58[0],
+    () =>
+      APORIA_GITHUB_WEAPONS_MAP[weaponId] ??
+      PSX_3D_WEAPONS_MAP[weaponId] ??
+      RANKED_WEAPONS_MAP[weaponId] ??
+      RANKED_WEAPONS_V58[0],
     [weaponId],
+  );
+  const activePsx3DModel = useMemo(
+    () => APORIA_GITHUB_WEAPONS_SPEC_MAP[rankedWeapon.id] ?? resolvePsx3DModelForWeapon(rankedWeapon.id),
+    [rankedWeapon.id],
   );
   const weapon = WEAPONS_V4[rankedWeapon.id] ?? rankedWeapon;
   const spiralMeta =
@@ -227,7 +270,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
 
   const filteredWeapons = useMemo(() => {
     const q = weaponSearch.trim().toLowerCase();
-    return RANKED_WEAPONS_V58.filter((w) => {
+    return ALL_INVENTORY_WEAPONS.filter((w) => {
+      if (weaponFilter === 'PSX3D' && !PSX_3D_WEAPONS_MAP[w.id]) return false;
       if (weaponFilter === 'CHAINS' && w.chainRank === undefined) return false;
       if (typeof weaponFilter === 'number' && w.faixa !== weaponFilter) return false;
       if (!q) return true;
@@ -479,7 +523,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
             <div className="flex flex-wrap gap-1">
               {(
                 [
-                  { id: 'ALL', label: `Todas (${RANKED_WEAPONS_V58.length})` },
+                  { id: 'ALL', label: `Todas (${ALL_INVENTORY_WEAPONS.length})` },
+                  { id: 'PSX3D', label: `3D PSX (${PSX_3D_RANKED_WEAPONS.length})` },
                   { id: 'CHAINS', label: 'Correntes' },
                   { id: 1, label: 'F1' },
                   { id: 2, label: 'F2' },
@@ -490,6 +535,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                 <button
                   key={String(f.id)}
                   type="button"
+                  data-testid={`weapon-filter-${String(f.id)}`}
                   onClick={() => setWeaponFilter(f.id)}
                   className={`rpg-btn px-2 py-0.5 text-[14px] cursor-pointer ${
                     weaponFilter === f.id ? 'active' : ''
@@ -529,6 +575,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
             filteredWeapons.map((w) => {
               const isInspected = w.id === rankedWeapon.id;
               const isEquipped = w.id === weaponId;
+              const isPsx3D = Boolean(PSX_3D_WEAPONS_MAP[w.id]);
               return (
                 <button
                   key={w.id}
@@ -546,12 +593,16 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                       {w.name}
                     </div>
                     <div className="text-[14px] font-semibold text-[#b8c7d8] truncate [text-shadow:1px_1px_0px_#000]">
-                      #{w.rank}º • {w.weightKg}kg • {w.rangeBlocks}B
+                      {isPsx3D ? 'MODELO 3D' : `#${w.rank}º`} • {w.weightKg}kg • {w.rangeBlocks}B
                       {isEquipped ? ' • EQUIPADA' : ''}
                     </div>
                   </div>
-                  <span className="shrink-0 text-[15px] font-bold text-[#ebd084] tabular-nums [text-shadow:2px_2px_0px_#000]">
-                    [{w.tier}]
+                  <span
+                    className={`shrink-0 text-[14px] font-bold tabular-nums [text-shadow:2px_2px_0px_#000] ${
+                      isPsx3D ? 'text-[#7ee8fa]' : 'text-[#ebd084]'
+                    }`}
+                  >
+                    {isPsx3D ? '[3D]' : `[${w.tier}]`}
                   </span>
                 </button>
               );
@@ -813,37 +864,54 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
             </span>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/png,image/gif,image/webp,image/jpeg"
-              onChange={handleUploadCustomArt}
-              className="hidden"
-            />
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="rpg-btn px-2.5 py-1 text-[14px] inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <Upload className="w-3.5 h-3.5 text-[#ebd084]" />
-              Subir Arte .PNG/.GIF
-            </button>
-            {customMedia ? (
+            {activePsx3DModel && (invSub === 'WEAPONS' || invSub === 'BAG') && !customMedia ? (
               <button
                 type="button"
-                onClick={handleResetCustomArt}
-                title="Restaurar ilustração padrão"
-                className="rpg-btn px-2 py-1 text-[14px] inline-flex items-center cursor-pointer"
+                data-testid="toggle-weapon-3d-2d-btn"
+                onClick={() => setPrefer3DWeaponShowcase((v) => !v)}
+                className={`rpg-nav-btn px-2.5 py-1 text-[14px] inline-flex items-center gap-1.5 cursor-pointer ${
+                  prefer3DWeaponShowcase ? 'active' : ''
+                }`}
               >
-                <RotateCcw className="w-3.5 h-3.5 text-[#ebd084]" />
+                <Box className="w-3.5 h-3.5 text-[#ebd084]" />
+                {prefer3DWeaponShowcase ? '3D Ativo' : 'Ver 3D'}
               </button>
+            ) : null}
+            {editMode ? (
+              <>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/png,image/gif,image/webp,image/jpeg"
+                  onChange={handleUploadCustomArt}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="rpg-btn px-2.5 py-1 text-[14px] inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Upload className="w-3.5 h-3.5 text-[#ebd084]" />
+                  Subir Arte .PNG/.GIF
+                </button>
+                {customMedia ? (
+                  <button
+                    type="button"
+                    onClick={handleResetCustomArt}
+                    title="Restaurar ilustração padrão"
+                    className="rpg-btn px-2 py-1 text-[14px] inline-flex items-center cursor-pointer"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5 text-[#ebd084]" />
+                  </button>
+                ) : null}
+              </>
             ) : null}
           </div>
         </div>
 
-        {/* Metade Superior: Arte em Destaque + Barra da Lei da Espiral Dupla */}
+        {/* Metade Superior: Arte / Modelo 3D PSX em Destaque + Barra da Lei da Espiral Dupla */}
         <div className="flex flex-col gap-2 flex-[1.08] min-h-0">
-          <div className="relative flex-1 min-h-[180px] border-2 border-[#8c9fae] bg-[#0b111b] shadow-[inset_1px_1px_0px_#c5d4e0,inset_-1px_-1px_0px_#3a4654] overflow-hidden">
+          <div className="relative flex-1 min-h-[210px] border-2 border-[#8c9fae] bg-[#0b111b] shadow-[inset_1px_1px_0px_#c5d4e0,inset_-1px_-1px_0px_#3a4654] overflow-hidden">
             {customMedia ? (
               <div className="w-full h-full flex items-center justify-center p-4 bg-gradient-to-b from-[#162030] to-[#0a0f18]">
                 <img
@@ -888,6 +956,14 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                     : `Rascunho #${String(selectedDraft.order).padStart(2, '0')} • ${selectedDraft.costGold} Ouro`}
                 </div>
               </div>
+            ) : activePsx3DModel && prefer3DWeaponShowcase ? (
+              <PsxWeaponViewer3D
+                key={activePsx3DModel.weaponId}
+                modelSpec={activePsx3DModel}
+                weaponName={rankedWeapon.name}
+                finishId={activePsxFinishId}
+                onSelectFinish={handleSelectPsxFinish}
+              />
             ) : (
               <WeaponShowcaseArt weapon={rankedWeapon} spiralMultiplier={spiralFactor} />
             )}

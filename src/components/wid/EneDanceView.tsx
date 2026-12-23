@@ -49,6 +49,7 @@ interface EneDanceViewProps {
   enePhysiology: EnePhysiologyState;
   onUpdateEnePhysiology: (patch: Partial<EnePhysiologyState>) => void;
   onPlaySfx: (kind: 'confirm' | 'slide' | 'hit') => void;
+  editMode?: boolean;
 }
 
 type EneSubTab = 'ARCANE' | 'DANCE' | 'KIT';
@@ -73,6 +74,7 @@ export const EneDanceView: React.FC<EneDanceViewProps> = ({
   enePhysiology,
   onUpdateEnePhysiology,
   onPlaySfx,
+  editMode = false,
 }) => {
   const [activeSubTab, setActiveSubTab] = useState<EneSubTab>('ARCANE');
   const [selectedArcaneId, setSelectedArcaneId] = useState<string>(ARCANE_MAGICS_V58[0].id);
@@ -574,37 +576,39 @@ export const EneDanceView: React.FC<EneDanceViewProps> = ({
             data-testid="ene-anatomy-center-window"
             className="rpg-window p-3 flex flex-col min-h-0 gap-3 overflow-y-auto"
           >
-            {/* Cabeçalho + Upload de Diagrama Krita */}
+            {/* Cabeçalho + Upload de Diagrama Krita (somente no Modo Edição) */}
             <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#8c9fae]/40 shrink-0">
               <h3 className="rpg-title text-[17px]">FOCO ANATÔMICO &amp; 5 DEDOS</h3>
-              <div className="flex items-center gap-1.5 shrink-0">
-                <input
-                  ref={diagramInputRef}
-                  type="file"
-                  accept="image/png,image/webp,image/jpeg,image/gif"
-                  onChange={handleUploadDiagram}
-                  className="hidden"
-                />
-                <button
-                  type="button"
-                  data-testid="upload-krita-diagram-btn"
-                  onClick={() => diagramInputRef.current?.click()}
-                  className="rpg-btn px-2 py-1 text-[14px] inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Upload className="w-3.5 h-3.5 text-[#ebd084]" />
-                  Subir Diagrama Krita .PNG
-                </button>
-                {customDiagram ? (
+              {editMode ? (
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <input
+                    ref={diagramInputRef}
+                    type="file"
+                    accept="image/png,image/webp,image/jpeg,image/gif"
+                    onChange={handleUploadDiagram}
+                    className="hidden"
+                  />
                   <button
                     type="button"
-                    onClick={handleResetDiagram}
-                    title="Restaurar retrato padrão"
-                    className="rpg-btn px-2 py-1 text-[14px] cursor-pointer"
+                    data-testid="upload-krita-diagram-btn"
+                    onClick={() => diagramInputRef.current?.click()}
+                    className="rpg-btn px-2 py-1 text-[14px] inline-flex items-center gap-1.5 cursor-pointer"
                   >
-                    <RotateCcw className="w-3.5 h-3.5 text-[#ebd084]" />
+                    <Upload className="w-3.5 h-3.5 text-[#ebd084]" />
+                    Subir Diagrama Krita .PNG
                   </button>
-                ) : null}
-              </div>
+                  {customDiagram ? (
+                    <button
+                      type="button"
+                      onClick={handleResetDiagram}
+                      title="Restaurar retrato padrão"
+                      className="rpg-btn px-2 py-1 text-[14px] cursor-pointer"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5 text-[#ebd084]" />
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
 
             {/* Metade Superior: Retrato 2D do Personagem flanqueado por 6 seletores anatômicos limpos */}

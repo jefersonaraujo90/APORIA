@@ -10,6 +10,7 @@ interface WidTopHeaderProps {
   onSelectChar: (charId: string) => void;
   gold: number;
   muted: boolean;
+  editMode?: boolean;
   onToggleMute: () => void;
   onOpenSaveModal: () => void;
   onOpenMenuCommand: () => void;
@@ -27,6 +28,7 @@ const TABS: readonly {
   { id: 'MAP', label: 'Mapa' },
   { id: 'SHOP', label: 'Mercador' },
   { id: 'BOOK', label: 'Livro Digital' },
+  { id: 'STUDIO', label: 'Oficina' },
 ];
 
 export const WidTopHeader: React.FC<WidTopHeaderProps> = ({
@@ -34,6 +36,7 @@ export const WidTopHeader: React.FC<WidTopHeaderProps> = ({
   onSelectTab,
   gold,
   muted,
+  editMode = false,
   onToggleMute,
   onOpenSaveModal,
   onOpenMenuCommand,
@@ -49,7 +52,7 @@ export const WidTopHeader: React.FC<WidTopHeaderProps> = ({
       data-testid="wid-top-header"
       className="rpg-window shrink-0 z-30 rounded-none border-x-0 border-t-0"
     >
-      <div className="px-2.5 py-1.5 flex items-center justify-between gap-2">
+      <div className="px-2 py-1.5 flex items-center justify-between gap-1.5">
         {/* Brasão Simétrico Oficial: A P O R I A (Pontas A em Compasso + O Central com Teia/Elysium) */}
         <div
           data-testid="global-brand-title"
@@ -58,7 +61,7 @@ export const WidTopHeader: React.FC<WidTopHeaderProps> = ({
         >
           <svg
             viewBox="0 0 232 42"
-            className="h-[33px] w-auto overflow-visible select-none"
+            className="h-[31px] w-auto overflow-visible select-none"
             role="img"
             aria-label="APORIA — Crônicas de Aenara"
           >
@@ -194,7 +197,7 @@ export const WidTopHeader: React.FC<WidTopHeaderProps> = ({
           </svg>
         </div>
 
-        {/* 8 Botões Biselados de RPG Clássico */}
+        {/* 9 Botões Biselados de RPG Clássico */}
         <nav
           aria-label="Menu Principal APORIA"
           className="flex items-center gap-1 min-w-0 flex-1 justify-center overflow-x-auto py-0.5"
@@ -204,7 +207,7 @@ export const WidTopHeader: React.FC<WidTopHeaderProps> = ({
             onClick={() => handleCycleTab(-1)}
             title="Aba Anterior (L1)"
             aria-label="Aba Anterior (L1)"
-            className="rpg-btn px-1.5 py-1 text-[14px] leading-none shrink-0"
+            className="rpg-btn px-1.5 py-1 text-[13px] leading-none shrink-0"
           >
             L1
           </button>
@@ -212,6 +215,7 @@ export const WidTopHeader: React.FC<WidTopHeaderProps> = ({
           <div className="flex items-center gap-1">
             {TABS.map((tab) => {
               const isActive = activeTab === tab.id;
+              const showEditDot = tab.id === 'STUDIO' && editMode;
               return (
                 <button
                   key={tab.id}
@@ -219,12 +223,18 @@ export const WidTopHeader: React.FC<WidTopHeaderProps> = ({
                   data-tab={tab.id}
                   data-testid={`nav-tab-${tab.id}`}
                   onClick={() => onSelectTab(tab.id)}
-                  className={`rpg-nav-btn px-2 py-1 text-[14px] uppercase whitespace-nowrap shrink-0 ${
+                  className={`rpg-nav-btn px-1.5 py-1 text-[13px] uppercase whitespace-nowrap shrink-0 inline-flex items-center gap-1 ${
                     isActive ? 'active' : ''
                   }`}
                   aria-current={isActive ? 'page' : undefined}
                 >
-                  {tab.label}
+                  <span>{tab.label}</span>
+                  {showEditDot ? (
+                    <span
+                      title="Modo Edição Ativo"
+                      className="w-1.5 h-1.5 bg-[#ebd084] inline-block shrink-0"
+                    />
+                  ) : null}
                 </button>
               );
             })}
@@ -235,7 +245,7 @@ export const WidTopHeader: React.FC<WidTopHeaderProps> = ({
             onClick={() => handleCycleTab(1)}
             title="Próxima Aba (R1)"
             aria-label="Próxima Aba (R1)"
-            className="rpg-btn px-1.5 py-1 text-[14px] leading-none shrink-0"
+            className="rpg-btn px-1.5 py-1 text-[13px] leading-none shrink-0"
           >
             R1
           </button>

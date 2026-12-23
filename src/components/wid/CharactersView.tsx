@@ -54,6 +54,7 @@ interface CharactersViewProps {
   enePhysiology?: EnePhysiologyState;
   spiralQuality?: SpiralQuality;
   classXp?: ClassXpState;
+  editMode?: boolean;
 }
 
 interface PriorityZoneInfo {
@@ -81,6 +82,7 @@ export const CharactersView: React.FC<CharactersViewProps> = ({
   equippedShopItems = [],
   enePhysiology = DEFAULT_ENE_PHYSIOLOGY_STATE,
   spiralQuality = 'original',
+  editMode = false,
 }) => {
   const [selectedZone, setSelectedZone] = useState<CombatAnatomicalZone>('head');
   const [localTab, setLocalTab] = useState<'STATUS' | 'STORY'>('STATUS');
@@ -343,80 +345,84 @@ export const CharactersView: React.FC<CharactersViewProps> = ({
         aria-label="Palco do Personagem"
         className="rpg-window relative w-full lg:w-[30%] h-[360px] lg:h-full shrink-0 flex flex-col overflow-hidden"
       >
-        {/* Barra Superior Discreta (Bisel Prateado): [2D] | [3D .GLB] + Upload */}
-        <div className="shrink-0 flex items-center justify-between gap-2 px-3 py-2 border-b border-white/10">
-          <div className="flex items-center gap-1.5" role="group" aria-label="Modo 2D ou 3D">
-            <button
-              type="button"
-              data-testid={showLoadedGlb ? 'char-top-mode-2d' : 'char-stage-mode-2d'}
-              aria-pressed={!is3dStageSelected}
-              onClick={() => setStageModeByChar((prev) => ({ ...prev, [character.id]: '2d' }))}
-              className={`rpg-btn px-3 py-1 flex items-center gap-1.5 ${
-                !is3dStageSelected ? 'active' : ''
-              }`}
-            >
-              <ImageIcon className="w-4 h-4" />
-              <span>2D</span>
-            </button>
-            <button
-              type="button"
-              data-testid={showLoadedGlb ? 'char-top-mode-3d' : 'char-stage-mode-3d'}
-              aria-pressed={is3dStageSelected}
-              onClick={() => setStageModeByChar((prev) => ({ ...prev, [character.id]: '3d' }))}
-              className={`rpg-btn px-3 py-1 flex items-center gap-1.5 ${
-                is3dStageSelected ? 'active' : ''
-              }`}
-            >
-              <Box className="w-4 h-4" />
-              <span>3D .GLB</span>
-            </button>
-          </div>
+        {/* Barra Superior de Edição (visível apenas no Modo Edição ou com modelo .GLB carregado) */}
+        {editMode || customGlbEntry ? (
+          <div className="shrink-0 flex items-center justify-between gap-2 px-3 py-2 border-b border-white/10">
+            <div className="flex items-center gap-1.5" role="group" aria-label="Modo 2D ou 3D">
+              <button
+                type="button"
+                data-testid={showLoadedGlb ? 'char-top-mode-2d' : 'char-stage-mode-2d'}
+                aria-pressed={!is3dStageSelected}
+                onClick={() => setStageModeByChar((prev) => ({ ...prev, [character.id]: '2d' }))}
+                className={`rpg-btn px-3 py-1 flex items-center gap-1.5 ${
+                  !is3dStageSelected ? 'active' : ''
+                }`}
+              >
+                <ImageIcon className="w-4 h-4" />
+                <span>2D</span>
+              </button>
+              <button
+                type="button"
+                data-testid={showLoadedGlb ? 'char-top-mode-3d' : 'char-stage-mode-3d'}
+                aria-pressed={is3dStageSelected}
+                onClick={() => setStageModeByChar((prev) => ({ ...prev, [character.id]: '3d' }))}
+                className={`rpg-btn px-3 py-1 flex items-center gap-1.5 ${
+                  is3dStageSelected ? 'active' : ''
+                }`}
+              >
+                <Box className="w-4 h-4" />
+                <span>3D .GLB</span>
+              </button>
+            </div>
 
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              data-testid="char-upload-glb-btn"
-              onClick={() => glbInputRef.current?.click()}
-              title="Carregar modelo 3D (.glb) do Tripo3D Studio"
-              aria-label="Carregar arquivo .GLB"
-              className="rpg-btn p-1.5"
-            >
-              <Upload className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => portraitInputRef.current?.click()}
-              title="Trocar arte 2D (.png)"
-              aria-label="Trocar arte 2D"
-              className="rpg-btn p-1.5"
-            >
-              <ImagePlus className="w-4 h-4" />
-            </button>
-            {customPortraitUrl ? (
-              <button
-                type="button"
-                onClick={() => void handleResetPortrait()}
-                title="Restaurar arte 2D original"
-                aria-label="Restaurar arte 2D original"
-                className="rpg-btn p-1.5"
-              >
-                <RotateCcw className="w-4 h-4" />
-              </button>
-            ) : null}
-            {customGlbEntry ? (
-              <button
-                type="button"
-                data-testid="char-remove-glb-btn"
-                onClick={() => void handleRemoveGlb()}
-                title="Remover modelo .glb salvo"
-                aria-label="Remover modelo .glb salvo"
-                className="rpg-btn p-1.5"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
+            {editMode ? (
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  data-testid="char-upload-glb-btn"
+                  onClick={() => glbInputRef.current?.click()}
+                  title="Carregar modelo 3D (.glb) do Tripo3D Studio"
+                  aria-label="Carregar arquivo .GLB"
+                  className="rpg-btn p-1.5"
+                >
+                  <Upload className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => portraitInputRef.current?.click()}
+                  title="Trocar arte 2D (.png)"
+                  aria-label="Trocar arte 2D"
+                  className="rpg-btn p-1.5"
+                >
+                  <ImagePlus className="w-4 h-4" />
+                </button>
+                {customPortraitUrl ? (
+                  <button
+                    type="button"
+                    onClick={() => void handleResetPortrait()}
+                    title="Restaurar arte 2D original"
+                    aria-label="Restaurar arte 2D original"
+                    className="rpg-btn p-1.5"
+                  >
+                    <RotateCcw className="w-4 h-4" />
+                  </button>
+                ) : null}
+                {customGlbEntry ? (
+                  <button
+                    type="button"
+                    data-testid="char-remove-glb-btn"
+                    onClick={() => void handleRemoveGlb()}
+                    title="Remover modelo .glb salvo"
+                    aria-label="Remover modelo .glb salvo"
+                    className="rpg-btn p-1.5"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                ) : null}
+              </div>
             ) : null}
           </div>
-        </div>
+        ) : null}
 
         {/* Erro de upload .GLB */}
         {glbUploadError ? (

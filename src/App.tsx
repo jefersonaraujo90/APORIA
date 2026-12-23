@@ -10,6 +10,7 @@ import { GlobalTooltip } from './components/wid/GlobalTooltip';
 import type { TooltipState } from './components/wid/GlobalTooltip';
 import { InventoryView } from './components/wid/InventoryView';
 import { MenuCommandWindowModal } from './components/wid/MenuCommandWindowModal';
+import { StudioWorkshopView } from './components/wid/StudioWorkshopView';
 import { WidTopHeader } from './components/wid/WidTopHeader';
 import { INITIAL_AMMO_STOCK, ROSTER_DB } from './data/widDatabase';
 import type {
@@ -20,6 +21,13 @@ import type {
   SpiralQuality,
   WidTabId,
 } from './data/widDatabase';
+import type {
+  PsxPaletteId,
+  PsxSkyModeId,
+  PsxWeapon3DId,
+  PsxWeaponFinishId,
+  PsxZoneId,
+} from './data/psxAssets';
 import { computeAlcyoneStats, DEFAULT_SANDBOX_CONFIG } from './game/alcyoneKit';
 import type { PlayableHeroId, SandboxConfig } from './game/alcyoneKit';
 import {
@@ -27,7 +35,18 @@ import {
   type EnePhysiologyState,
 } from './game/enePhysiology';
 import { SunavestaGameEngine } from './game/engine';
-import { collectExplorationItem, EXPLORATION_ITEMS } from './game/exploration2d';
+import {
+  loadEngineProjectFromStorage,
+  saveEngineProjectToStorage,
+  type AporiaEngineProjectV1,
+  type WorldActorSpawn,
+} from './game/aporiaEngine3d';
+import type { Combat3DHitReport } from './components/wid/PsxExploration3D';
+import {
+  collectExplorationItem,
+  EXPLORATION_ITEMS,
+  type ExplorationTimeOfDay,
+} from './game/exploration2d';
 import {
   addItemToCharacterBag,
   consumeItemFromCharacterBag,
@@ -216,7 +235,9 @@ export default function App() {
   );
   const [charDocView, setCharDocView] = useState<CharDocView>('full');
   const [invSub, setInvSub] = useState<InvSubTab>('WEAPONS');
-  const [weaponId, setWeaponId] = useState<string>(initialSave?.weaponId ?? 'adagas_perola');
+  const [weaponId, setWeaponId] = useState<string>(
+    initialSave?.weaponId ?? 'revolver_psx_sunavesta',
+  );
   const [spiralQuality, setSpiralQuality] = useState<SpiralQuality>(
     initialSave?.spiralQuality ?? 'original',
   );
@@ -297,6 +318,17 @@ export default function App() {
   });
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(initialSave?.savedAtIso ?? null);
   const [saveStatusNote, setSaveStatusNote] = useState<string | null>(null);
+  const [psxWeaponFinishId, setPsxWeaponFinishId] = useState<PsxWeaponFinishId>('oxidado');
+  const [editMode, setEditMode] = useState<boolean>(false);
+  const [explorationMode, setExplorationMode] = useState<'3d_psx' | '2d_classic'>('3d_psx');
+  const [psxZoneId, setPsxZoneId] = useState<PsxZoneId>('floresta_yavanna');
+  const [psxPaletteId, setPsxPaletteId] = useState<PsxPaletteId>('gotico_aenara');
+  const [psxSkyMode, setPsxSkyMode] = useState<PsxSkyModeId>('atmospheric');
+  const [explorationTimeOfDay, setExplorationTimeOfDay] = useState<ExplorationTimeOfDay>('manha');
+  const [explorationFlashlightOn, setExplorationFlashlightOn] = useState<boolean>(false);
+  const [engineProject, setEngineProject] = useState<AporiaEngineProjectV1>(() =>
+    loadEngineProjectFromStorage(),
+  );
 
   // v5.5: Complete 3D WebGL RAM Hibernation (OFF by default = 0 MB WebGL!) + 2D Exploration State
   const [lab3dEnabled, setLab3dEnabled] = useState<boolean>(() => {
@@ -512,6 +544,75 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [buildSavePayload]);
 
+  // Auto-save APORIA Engine 3D project (characters, custom maps, lights, portals, actors, audio)
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      saveEngineProjectToStorage(engineProject);
+    }, 400);
+    return () => window.clearTimeout(timer);
+  }, [engineProject]);
+
+  const handleUpdateEngineProject = useCallback(
+    (updater: (prev: AporiaEngineProjectV1) => AporiaEngineProjectV1) => {
+      setEngineProject((prev) => ({
+        ...updater(prev),
+        updatedAtIso: new Date().toISOString(),
+      }));
+    },
+    [],
+  );
+
+  const handleReplaceEngineProject = useCallback(
+    (next: AporiaEngineProjectV1) => {
+      setEngineProject(next);
+      saveEngineProjectToStorage(next);
+      playGlobalSfx('confirm');
+    },
+    [playGlobalSfx],
+  );
+
+  const handleToggleCameraPerspective = useCallback(() => {
+    playGlobalSfx('slide');
+    setEngineProject((prev) => ({
+      ...prev,
+      cameraPerspective:
+        prev.cameraPerspective === 'first_person' ? 'third_person' : 'first_person',
+      updatedAtIso: new Date().toISOString(),
+    }));
+  }, [playGlobalSfx]);
+
+  const handleCombatHit3D = useCallback((report: Combat3DHitReport) => {
+    const res = report.result;
+    if (!res.hit) return;
+    setClassXp((prev) => ({
+      ...prev,
+      shooterXp: prev.shooterXp + (res.distanceBlocks > 3 ? 6 : 0),
+      meleeXp: prev.meleeXp + (res.distanceBlocks <= 3 ? 6 : 0),
+      anatomyXp:
+        prev.anatomyXp +
+        (res.zone === 'head' ? 10 : res.zone === 'back' ? 7 : 3),
+      projectilesHit: prev.projectilesHit + (res.distanceBlocks > 3 ? 1 : 0),
+    }));
+  }, []);
+
+  const handleEnemyDefeated3D = useCallback(
+    (actor: WorldActorSpawn) => {
+      playGlobalSfx('confirm');
+      if (actor.goldReward > 0) {
+        setGold((g) => g + actor.goldReward);
+      }
+      setForgeMaterials((prev) =>
+        addForgeMaterials(prev, { lascaFerro: 2, chumbo: 1, polvora: 1 }),
+      );
+      prependCombatLog(
+        'clash',
+        '[ABATE 3D]:',
+        `${actor.name} derrotado no mapa 3D (+${actor.goldReward} Ouro, +2 Ferro, +1 Chumbo, +1 Pólvora).`,
+      );
+    },
+    [playGlobalSfx, prependCombatLog],
+  );
+
   // Sync tab visibility with WebGL engine loop
   useEffect(() => {
     document.body.dataset.tab = activeTab;
@@ -530,7 +631,7 @@ export default function App() {
     [playGlobalSfx],
   );
 
-  // Global Console Keyboard Shortcuts: [ / ] (L1/R1), 1–8 (Direct Tabs), M (Global Mute), ESC (Close Modals)
+  // Global Console Keyboard Shortcuts: [ / ] (L1/R1), 1–9 (Direct Tabs), M (Global Mute), ESC (Close Modals)
   useEffect(() => {
     const TAB_ORDER: readonly WidTabId[] = [
       'GAME',
@@ -541,6 +642,7 @@ export default function App() {
       'MAP',
       'SHOP',
       'BOOK',
+      'STUDIO',
     ];
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -602,7 +704,7 @@ export default function App() {
         return;
       }
 
-      if (!(activeTab === 'GAME' && combat25dOpen) && e.key >= '1' && e.key <= '8') {
+      if (!(activeTab === 'GAME' && combat25dOpen) && e.key >= '1' && e.key <= '9') {
         const targetTab = TAB_ORDER[Number(e.key) - 1];
         if (targetTab) {
           e.preventDefault();
@@ -850,6 +952,54 @@ export default function App() {
       playGlobalSfx('slide');
     },
     [partyBags, playGlobalSfx],
+  );
+
+  const handleRestorePartyVitals = useCallback(() => {
+    setPartyVitals((prev) => {
+      const next: typeof prev = {};
+      for (const [id, v] of Object.entries(prev)) {
+        next[id] = { ...v, hp: v.maxHp, ene: v.maxEne };
+      }
+      return next;
+    });
+    playGlobalSfx('confirm');
+  }, [playGlobalSfx]);
+
+  const handleCollectPsxRelic = useCallback(
+    (relic: { id: string; name: string; weightKg: number; description: string }) => {
+      const ownerId = CRPG_PARTY_ALL_IDS.includes(
+        activeCharId as (typeof CRPG_PARTY_ALL_IDS)[number],
+      )
+        ? activeCharId
+        : 'samira';
+      setPartyBags((prev) => {
+        const next = addItemToCharacterBag(prev, ownerId, {
+          id: relic.id,
+          name: relic.name,
+          compartment: 'I',
+          category: 'reliquia',
+          quantity: 1,
+          weightKg: relic.weightKg,
+          iconKind: 'blade',
+          description: relic.description,
+        });
+        savePartyBagsToLocalStorage(next);
+        return next;
+      });
+      playGlobalSfx('stack');
+    },
+    [activeCharId, playGlobalSfx],
+  );
+
+  const handleOpenInventoryWeapons3D = useCallback(
+    (targetWeaponId?: string) => {
+      const nextId = targetWeaponId ?? 'revolver_psx_sunavesta';
+      setWeaponId(nextId);
+      setInvSub('WEAPONS');
+      setActiveTab('INV');
+      playGlobalSfx('confirm');
+    },
+    [playGlobalSfx],
   );
 
   const handleRegionalAction = useCallback(
@@ -1461,6 +1611,7 @@ export default function App() {
           onSelectChar={handleSelectChar}
           gold={gold}
           muted={muted}
+          editMode={editMode}
           onToggleMute={handleToggleGlobalMute}
           onOpenMenuCommand={() => {
             playGlobalSfx('confirm');
@@ -1517,6 +1668,21 @@ export default function App() {
             ) : (
               <Exploration2DView
                 visible={activeTab === 'GAME'}
+                editMode={editMode}
+                explorationMode={explorationMode}
+                psxZoneId={psxZoneId}
+                onChangePsxZone={setPsxZoneId}
+                psxPaletteId={psxPaletteId}
+                psxSkyMode={psxSkyMode}
+                timeOfDay={explorationTimeOfDay}
+                onChangeTimeOfDay={setExplorationTimeOfDay}
+                flashlightOn={explorationFlashlightOn}
+                onToggleFlashlight={() => setExplorationFlashlightOn((v) => !v)}
+                engineProject={engineProject}
+                onToggleCameraPerspective={handleToggleCameraPerspective}
+                muted={muted}
+                onCombatHit3D={handleCombatHit3D}
+                onEnemyDefeated3D={handleEnemyDefeated3D}
                 currentRoomId={currentExplorationRoomId}
                 onChangeRoom={setCurrentExplorationRoomId}
                 collectedItemIds={collectedExplorationItems}
@@ -1530,19 +1696,30 @@ export default function App() {
                 onTransferBagItem={handleTransferBagItem}
                 gold={gold}
                 weaponId={weaponId}
+                onEquipWeapon={(id) => {
+                  setWeaponId(id);
+                  playGlobalSfx('stack');
+                }}
+                psxWeaponFinishId={psxWeaponFinishId}
+                onRestorePartyVitals={handleRestorePartyVitals}
+                onCollectPsxRelic={handleCollectPsxRelic}
+                onOpenInventoryWeapons3D={handleOpenInventoryWeapons3D}
                 equippedShopItems={equippedShopItems}
                 enePhysiology={enePhysiology}
                 eneZone={eneZone}
                 spiralQuality={spiralQuality}
                 activeAmmo={activeAmmo}
+                ammoStock={ammoStock}
                 activeAmmoStock={ammoStock[activeAmmo] ?? 0}
-                onOpenTab={handleSelectTab}
-                onOpenMenuCommand={() => {
-                  playGlobalSfx('confirm');
-                  setMenuCommandOpen(true);
+                onSelectActiveAmmo={handleSelectActiveAmmo}
+                onConsumeAmmo={(key) => {
+                  setAmmoStock((prev) => ({
+                    ...prev,
+                    [key]: Math.max(0, (prev[key] ?? 0) - 1),
+                  }));
                 }}
+                onOpenTab={handleSelectTab}
                 onOpenCombat25D={() => setCombat25dOpen(true)}
-                onEnableLab3D={() => setLab3dEnabled(true)}
               />
             )
           ) : (
@@ -1627,6 +1804,7 @@ export default function App() {
               enePhysiology={enePhysiology}
               spiralQuality={spiralQuality}
               classXp={classXp}
+              editMode={editMode}
             />
           ) : null}
 
@@ -1644,6 +1822,11 @@ export default function App() {
                 playGlobalSfx('confirm');
                 setWeaponId(id);
               }}
+              psxWeaponFinishId={psxWeaponFinishId}
+              onSelectPsxWeaponFinish={(id) => {
+                playGlobalSfx('slide');
+                setPsxWeaponFinishId(id);
+              }}
               spiralQuality={spiralQuality}
               onSelectSpiralQuality={(q) => {
                 playGlobalSfx('slide');
@@ -1657,6 +1840,7 @@ export default function App() {
               equipmentLoad={equipmentLoad}
               carryLimits={carryLimits}
               collectedExplorationItems={collectedExplorationItems}
+              editMode={editMode}
             />
           ) : null}
 
@@ -1669,6 +1853,7 @@ export default function App() {
               enePhysiology={enePhysiology}
               onUpdateEnePhysiology={handleUpdateEnePhysiology}
               onPlaySfx={playGlobalSfx}
+              editMode={editMode}
             />
           ) : null}
 
@@ -1699,6 +1884,7 @@ export default function App() {
               onRegionalAction={handleRegionalAction}
               onTeleportToRegion={handleTeleportToRegion}
               regionalNotice={regionalNotice}
+              editMode={editMode}
             />
           ) : null}
 
@@ -1717,6 +1903,7 @@ export default function App() {
               onShowTooltip={handleShowTooltip}
               onMoveTooltip={handleMoveTooltip}
               onHideTooltip={handleHideTooltip}
+              editMode={editMode}
             />
           ) : null}
 
@@ -1727,6 +1914,83 @@ export default function App() {
               onSelectVol={(volId) => {
                 setSelectedBookVol(volId);
                 setVisitedBookVols((prev) => (prev.includes(volId) ? prev : [...prev, volId]));
+              }}
+            />
+          ) : null}
+
+          {/* Tab 9: Oficina & Construção (Paletas, Céu, Armas 3D, Modo 2D/3D, Lab 3D & Modo Edição) */}
+          {activeTab === 'STUDIO' ? (
+            <StudioWorkshopView
+              editMode={editMode}
+              onToggleEditMode={() => {
+                playGlobalSfx('confirm');
+                setEditMode((v) => !v);
+              }}
+              explorationMode={explorationMode}
+              onChangeExplorationMode={(mode) => {
+                playGlobalSfx('slide');
+                setExplorationMode(mode);
+              }}
+              psxZoneId={psxZoneId}
+              onChangePsxZone={(z) => {
+                playGlobalSfx('slide');
+                setPsxZoneId(z);
+              }}
+              psxPaletteId={psxPaletteId}
+              onChangePsxPalette={(p) => {
+                playGlobalSfx('slide');
+                setPsxPaletteId(p);
+              }}
+              psxSkyMode={psxSkyMode}
+              onChangePsxSkyMode={(m) => {
+                playGlobalSfx('slide');
+                setPsxSkyMode(m);
+              }}
+              timeOfDay={explorationTimeOfDay}
+              onChangeTimeOfDay={(t) => {
+                playGlobalSfx('slide');
+                setExplorationTimeOfDay(t);
+              }}
+              flashlightOn={explorationFlashlightOn}
+              onToggleFlashlight={() => {
+                playGlobalSfx('slide');
+                setExplorationFlashlightOn((v) => !v);
+              }}
+              weaponId={weaponId}
+              onEquipWeapon={(id) => {
+                setWeaponId(id);
+                playGlobalSfx('stack');
+              }}
+              psxWeaponFinishId={psxWeaponFinishId}
+              onSelectPsxWeaponFinish={(id) => {
+                playGlobalSfx('slide');
+                setPsxWeaponFinishId(id);
+              }}
+              onEnableLab3D={() => {
+                playGlobalSfx('confirm');
+                setLab3dEnabled(true);
+                setActiveTab('GAME');
+              }}
+              onJumpToExploration={() => {
+                setLab3dEnabled(false);
+                setExplorationMode('3d_psx');
+                handleSelectTab('GAME');
+              }}
+              engineProject={engineProject}
+              onUpdateEngineProject={handleUpdateEngineProject}
+              onReplaceEngineProject={handleReplaceEngineProject}
+              activeCharId={activeCharId}
+              onSelectChar={handleSelectChar}
+              muted={muted}
+              onJumpToExplorationThirdPerson={() => {
+                setEngineProject((prev) => ({
+                  ...prev,
+                  cameraPerspective: 'third_person',
+                  updatedAtIso: new Date().toISOString(),
+                }));
+                setLab3dEnabled(false);
+                setExplorationMode('3d_psx');
+                handleSelectTab('GAME');
               }}
             />
           ) : null}

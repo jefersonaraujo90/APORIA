@@ -25,6 +25,7 @@ import {
 interface AzgaarAtlasMapProps {
   selectedNodeId: string;
   onSelectNode: (nodeId: string) => void;
+  editMode?: boolean;
 }
 
 const KRITA_MAP_MEDIA_KEY = 'aenara_krita_world_map';
@@ -205,6 +206,7 @@ const renderStateCrest = (st: AenaraStateTerritory) => {
 export const AzgaarAtlasMap: React.FC<AzgaarAtlasMapProps> = ({
   selectedNodeId,
   onSelectNode,
+  editMode = false,
 }) => {
   const atlas = useMemo(() => generateAenaraAtlas(26204), []);
   const [mapStyle, setMapStyle] = useState<AzgaarMapStyle>('political');
@@ -436,25 +438,29 @@ export const AzgaarAtlasMap: React.FC<AzgaarAtlasMapProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-white/15 shrink-0">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="rpg-label text-[17px] leading-tight">ATLAS DE AENARA · APORIA</h2>
-          <button
-            type="button"
-            data-testid="map-upload-krita-btn"
-            onClick={() => kritaFileRef.current?.click()}
-            className="rpg-nav-btn active px-2.5 py-1 inline-flex items-center gap-1.5"
-          >
-            <ImagePlus className="w-4 h-4 shrink-0" />
-            <span>Subir Mapa Autoral Krita (.PNG/.JPG)</span>
-          </button>
-          {kritaMap ? (
-            <button
-              type="button"
-              data-testid="map-reset-krita-btn"
-              onClick={handleClearKritaMap}
-              className="rpg-btn px-2.5 py-1 inline-flex items-center gap-1.5"
-            >
-              <RotateCcw className="w-4 h-4 shrink-0" />
-              <span>Restaurar Atlas</span>
-            </button>
+          {editMode ? (
+            <>
+              <button
+                type="button"
+                data-testid="map-upload-krita-btn"
+                onClick={() => kritaFileRef.current?.click()}
+                className="rpg-nav-btn active px-2.5 py-1 inline-flex items-center gap-1.5"
+              >
+                <ImagePlus className="w-4 h-4 shrink-0" />
+                <span>Subir Mapa Autoral Krita (.PNG/.JPG)</span>
+              </button>
+              {kritaMap ? (
+                <button
+                  type="button"
+                  data-testid="map-reset-krita-btn"
+                  onClick={handleClearKritaMap}
+                  className="rpg-btn px-2.5 py-1 inline-flex items-center gap-1.5"
+                >
+                  <RotateCcw className="w-4 h-4 shrink-0" />
+                  <span>Restaurar Atlas</span>
+                </button>
+              ) : null}
+            </>
           ) : null}
         </div>
 

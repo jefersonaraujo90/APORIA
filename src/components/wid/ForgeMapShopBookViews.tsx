@@ -226,6 +226,7 @@ interface MapViewProps {
   onRegionalAction: (nodeId: string, actionLabel: string) => void;
   onTeleportToRegion: (regionId: WorldRegionId) => void;
   regionalNotice: string | null;
+  editMode?: boolean;
 }
 
 export const MapView: React.FC<MapViewProps> = ({
@@ -234,6 +235,7 @@ export const MapView: React.FC<MapViewProps> = ({
   onRegionalAction,
   onTeleportToRegion,
   regionalNotice,
+  editMode = false,
 }) => {
   const node = MAP_NODES[selectedNodeId] ?? MAP_NODES.sol_poente;
   const linkedRegionId: WorldRegionId = MAP_NODE_TO_WORLD_REGION[node.id] ?? 'bridge';
@@ -247,7 +249,11 @@ export const MapView: React.FC<MapViewProps> = ({
       className="w-full h-full rpg-screen-backdrop p-2.5 grid grid-cols-1 lg:grid-cols-[70fr_30fr] gap-2.5 min-h-0 overflow-hidden view-transition"
     >
       {/* JANELA ESQUERDA/CENTRAL (70%): ATLAS INTERATIVO / MAPA AUTORAL KRITA */}
-      <AzgaarAtlasMap selectedNodeId={selectedNodeId} onSelectNode={onSelectNode} />
+      <AzgaarAtlasMap
+        selectedNodeId={selectedNodeId}
+        onSelectNode={onSelectNode}
+        editMode={editMode}
+      />
 
       {/* JANELA DIREITA (30%): DOSSIÊ CARTOGRÁFICO & VIAGEM RÁPIDA (ESCURO, ZERO CREME) */}
       <aside className="rpg-window p-3.5 flex flex-col gap-3 min-h-0 overflow-hidden">

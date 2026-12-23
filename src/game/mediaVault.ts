@@ -6,7 +6,7 @@ export interface StoredCustomMedia {
   blob: Blob;
 }
 
-export type CustomMediaKind = 'image' | 'video' | 'model3d';
+export type CustomMediaKind = 'image' | 'video' | 'model3d' | 'audio';
 
 export interface ResolvedMediaEntry {
   key: string;
@@ -29,6 +29,14 @@ export function getCharacterPhasePortraitMediaKey(charId: string, phaseId: strin
 
 export function getCharacterPhaseGlbMediaKey(charId: string, phaseId: string): string {
   return `char_glb:${charId}:${phaseId}`;
+}
+
+export function getEngineCharacterModelVaultKey(charId: string): string {
+  return `engine_char_3d:${charId}`;
+}
+
+export function getEngineAudioSlotVaultKey(slotId: string): string {
+  return `engine_audio:${slotId}`;
 }
 
 const DB_NAME = 'aenara_wid_media_vault_v55';
@@ -58,9 +66,12 @@ export function classifyMediaKind(mimeType: string, fileName: string): CustomMed
   if (
     lowerMime === 'model/gltf-binary' ||
     lowerMime === 'model/gltf+json' ||
-    /\.(glb|gltf)$/i.test(fileName)
+    /\.(glb|gltf|fbx)$/i.test(fileName)
   ) {
     return 'model3d';
+  }
+  if (lowerMime.startsWith('audio/') || /\.(wav|ogg|mp3|m4a)$/i.test(fileName)) {
+    return 'audio';
   }
   if (lowerMime.startsWith('video/') || /\.(mp4|webm|mov)$/i.test(fileName)) {
     return 'video';
@@ -107,9 +118,17 @@ export async function saveCustomMedia(key: string, file: File): Promise<Resolved
     file.type ||
     (/\.(glb)$/i.test(file.name)
       ? 'model/gltf-binary'
-      : /\.(mp4|webm)$/i.test(file.name)
-        ? 'video/mp4'
-        : 'image/png');
+      : /\.(fbx)$/i.test(file.name)
+        ? 'application/octet-stream'
+        : /\.(wav)$/i.test(file.name)
+          ? 'audio/wav'
+          : /\.(ogg)$/i.test(file.name)
+            ? 'audio/ogg'
+            : /\.(mp3)$/i.test(file.name)
+              ? 'audio/mpeg'
+              : /\.(mp4|webm)$/i.test(file.name)
+                ? 'video/mp4'
+                : 'image/png');
   const bytes = await file.arrayBuffer();
   const ownedBlob = new Blob([bytes], { type: inferredMime });
 

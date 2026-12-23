@@ -31,6 +31,7 @@ export interface ShopViewProps {
   onShowTooltip: (e: React.MouseEvent, title: string, tag: string, body: string) => void;
   onMoveTooltip: (e: React.MouseEvent) => void;
   onHideTooltip: () => void;
+  editMode?: boolean;
 }
 
 const SHORT_CAT_LABELS: Record<string, string> = {
@@ -130,6 +131,7 @@ export const GrandKingdomShopView: React.FC<ShopViewProps> = ({
   onBuyItem,
   onToggleEquipItem,
   onHideTooltip,
+  editMode = false,
 }) => {
   const [shopQuery, setShopQuery] = useState<string>('');
   const [weaponFaixaFilter, setWeaponFaixaFilter] = useState<'ALL' | 1 | 2 | 3 | 4>('ALL');
@@ -278,34 +280,36 @@ export const GrandKingdomShopView: React.FC<ShopViewProps> = ({
                 <div className="flex flex-col items-center justify-center text-center px-3 gap-0.5">
                   <Swords className="w-7 h-7 text-[#ebd084]" />
                   <span className="rpg-title text-[14px] text-white">Balcão do Mercador</span>
-                  <span className="text-[14px] font-semibold text-[#b8c7d6] leading-tight">
-                    Suba sua arte .PNG do vendedor
+                  <span className="text-[13px] font-semibold text-[#b8c7d6] leading-tight">
+                    {editMode ? 'Suba sua arte .PNG do vendedor' : 'Comércio Real · Lei da Espiral Dupla'}
                   </span>
                 </div>
               )}
             </div>
 
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                data-testid="shop-upload-merchant-btn"
-                onClick={() => merchantFileRef.current?.click()}
-                className="rpg-btn flex-1 px-2.5 py-1.5 inline-flex items-center justify-center gap-1.5"
-              >
-                <ImagePlus className="w-4 h-4 shrink-0" />
-                <span className="truncate">Subir Arte do Mercador .PNG</span>
-              </button>
-              {merchantMedia ? (
+            {editMode ? (
+              <div className="flex items-center gap-1.5">
                 <button
                   type="button"
-                  onClick={handleResetMerchantArt}
-                  className="rpg-btn px-2 py-1.5 shrink-0"
-                  title="Restaurar espaço padrão"
+                  data-testid="shop-upload-merchant-btn"
+                  onClick={() => merchantFileRef.current?.click()}
+                  className="rpg-btn flex-1 px-2.5 py-1.5 inline-flex items-center justify-center gap-1.5"
                 >
-                  <RotateCcw className="w-4 h-4" />
+                  <ImagePlus className="w-4 h-4 shrink-0" />
+                  <span className="truncate">Subir Arte do Mercador .PNG</span>
                 </button>
-              ) : null}
-            </div>
+                {merchantMedia ? (
+                  <button
+                    type="button"
+                    onClick={handleResetMerchantArt}
+                    className="rpg-btn px-2 py-1.5 shrink-0"
+                    title="Restaurar espaço padrão"
+                  >
+                    <RotateCcw className="w-4 h-4" />
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
 
             {/* Caixa de Fala Viva do Mercador (Escura, Alto Contraste) */}
             <div

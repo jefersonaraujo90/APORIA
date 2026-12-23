@@ -6,9 +6,20 @@ import {
   RANKED_WEAPONS_MAP,
   RANKED_WEAPONS_V58,
 } from './widCatalogV58';
+import { PSX_3D_WEAPONS_MAP } from './psxAssets';
+import { APORIA_GITHUB_WEAPONS_MAP } from './aporiaGithubPack';
 export * from './widCatalogV58';
 
-export type WidTabId = 'GAME' | 'CHAR' | 'INV' | 'ENE' | 'FORGE' | 'MAP' | 'SHOP' | 'BOOK';
+export type WidTabId =
+  | 'GAME'
+  | 'CHAR'
+  | 'INV'
+  | 'ENE'
+  | 'FORGE'
+  | 'MAP'
+  | 'SHOP'
+  | 'BOOK'
+  | 'STUDIO';
 export type EneZoneId = 'OLHOS' | 'PERNAS' | 'MAOS' | 'MARCA';
 export type CharDocView = 'full' | 'wanted' | 'official';
 export type InvSubTab = 'BAG' | 'WEAPONS' | 'ARMORS' | 'ITEMS' | 'RUNES';
@@ -1161,6 +1172,8 @@ export const ROSTER_LIST: readonly RosterCharacter[] = Object.values(ROSTER_DB);
 
 export const WEAPONS_V4: Record<string, WeaponItem> = {
   ...RANKED_WEAPONS_MAP,
+  ...PSX_3D_WEAPONS_MAP,
+  ...APORIA_GITHUB_WEAPONS_MAP,
   // Compatibilidade retroativa de save legado caso o jogador tivesse 'balanca_vinica' selecionada
   balanca_vinica: {
     id: 'balanca_vinica',

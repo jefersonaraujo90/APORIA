@@ -5,6 +5,7 @@ import {
   type AmmoKey,
   type SpiralQuality,
 } from '../data/widDatabase';
+import { PSX_3D_WEAPONS_MAP } from '../data/psxAssets';
 import {
   computeEnePhysiologyEffects,
   type EnePhysiologyState,
@@ -396,6 +397,9 @@ const WEAPON_BASE_RANGE_BLOCKS: Record<string, number> = {
   ...Object.fromEntries(
     Object.values(RANKED_WEAPONS_MAP).map((w) => [w.id, w.rangeBlocks]),
   ),
+  ...Object.fromEntries(
+    Object.values(PSX_3D_WEAPONS_MAP).map((w) => [w.id, w.rangeBlocks]),
+  ),
   adagas_perola: 5.5,
   laminas_alcyone: 6.4,
   corrente_samira: 9.5,
@@ -406,6 +410,9 @@ const WEAPON_BASE_RANGE_BLOCKS: Record<string, number> = {
 const WEAPON_ENE_WEIGHT_KG: Record<string, number> = {
   ...Object.fromEntries(
     Object.values(RANKED_WEAPONS_MAP).map((w) => [w.id, w.eneWeightKg]),
+  ),
+  ...Object.fromEntries(
+    Object.values(PSX_3D_WEAPONS_MAP).map((w) => [w.id, w.eneWeightKg]),
   ),
   adagas_perola: 24,
   laminas_alcyone: 52,
@@ -493,7 +500,7 @@ export function computeCombat25DStats(params: {
   );
   const pose = DANCE_POSES.find((p) => p.id === dancePose) ?? DANCE_POSES[0];
   const weapon = WEAPONS_V4[weaponId];
-  const rankedWeapon = RANKED_WEAPONS_MAP[weaponId];
+  const rankedWeapon = RANKED_WEAPONS_MAP[weaponId] ?? PSX_3D_WEAPONS_MAP[weaponId];
   const phys = enePhysiology
     ? computeEnePhysiologyEffects(enePhysiology, characterId)
     : null;

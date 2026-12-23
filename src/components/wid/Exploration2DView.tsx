@@ -1,17 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Backpack,
+  Box,
   ChevronLeft,
   ChevronRight,
   Compass,
+  Crosshair,
   DoorOpen,
   Eye,
   Flashlight,
   FlashlightOff,
-  FlaskConical,
   ImagePlus,
-  Map as MapIcon,
-  Menu as MenuIcon,
   MessageSquare,
   Moon,
   PackageCheck,
@@ -20,6 +19,7 @@ import {
   Sun,
   Sunset,
   Swords,
+  Wrench,
   X,
 } from 'lucide-react';
 import {
@@ -29,6 +29,29 @@ import {
   type SpiralQuality,
   type WidTabId,
 } from '../../data/widDatabase';
+import {
+  DOUBLE_SPIRAL_QUALITIES,
+  RANKED_WEAPONS_MAP,
+  RANKED_WEAPONS_V58,
+} from '../../data/widCatalogV58';
+import {
+  PSX_3D_RANKED_WEAPONS,
+  PSX_3D_WEAPONS_MAP,
+  PSX_EXPLORATION_ZONES,
+  PSX_ZONES_MAP,
+  type PsxLandmark3D,
+  type PsxPaletteId,
+  type PsxSkyModeId,
+  type PsxWeapon3DId,
+  type PsxWeaponFinishId,
+  type PsxZoneId,
+  resolvePsx3DModelForWeapon,
+} from '../../data/psxAssets';
+import {
+  APORIA_GITHUB_WEAPONS_MAP,
+  APORIA_GITHUB_WEAPONS_SPEC_MAP,
+} from '../../data/aporiaGithubPack';
+import { AMMO_BALLISTICS } from '../../game/mechanicsV52';
 import type { EnePhysiologyState } from '../../game/enePhysiology';
 import {
   buildNpcContextTag,
@@ -63,12 +86,32 @@ import {
   type PartyBagsState,
 } from '../../game/partyBags';
 import { CharacterBagCenterPanel } from './CharacterBagCenterPanel';
+import { PsxExploration3D, type Combat3DHitReport } from './PsxExploration3D';
 import { TexturedRpgBar } from './TexturedRpgBar';
 import { VisualNovelModal, type DialogueMessage } from './VisualNovelModal';
 import { CHARACTER_PNG_PATHS, getCharacterPngPath } from './WidUiChrome';
+import type {
+  AporiaEngineProjectV1,
+  WorldActorSpawn,
+} from '../../game/aporiaEngine3d';
 
 interface Exploration2DViewProps {
   visible: boolean;
+  editMode?: boolean;
+  explorationMode: '3d_psx' | '2d_classic';
+  psxZoneId: PsxZoneId;
+  onChangePsxZone: (zoneId: PsxZoneId) => void;
+  psxPaletteId: PsxPaletteId;
+  psxSkyMode: PsxSkyModeId;
+  timeOfDay: ExplorationTimeOfDay;
+  onChangeTimeOfDay: (time: ExplorationTimeOfDay) => void;
+  flashlightOn: boolean;
+  onToggleFlashlight: () => void;
+  engineProject: AporiaEngineProjectV1;
+  onToggleCameraPerspective: () => void;
+  muted?: boolean;
+  onCombatHit3D?: (report: Combat3DHitReport) => void;
+  onEnemyDefeated3D?: (actor: WorldActorSpawn) => void;
   currentRoomId: string;
   onChangeRoom: (roomId: string) => void;
   collectedItemIds: string[];
@@ -82,16 +125,22 @@ interface Exploration2DViewProps {
   onTransferBagItem: (fromCharId: string, toCharId: string, item: CharacterBagItem) => void;
   gold: number;
   weaponId: string;
+  onEquipWeapon?: (weaponId: string) => void;
+  psxWeaponFinishId?: PsxWeaponFinishId;
+  onRestorePartyVitals?: () => void;
+  onCollectPsxRelic?: (relic: { id: string; name: string; weightKg: number; description: string }) => void;
+  onOpenInventoryWeapons3D?: (weaponId?: string) => void;
   equippedShopItems: readonly string[];
   enePhysiology: EnePhysiologyState;
   eneZone: EneZoneId;
   spiralQuality: SpiralQuality;
   activeAmmo: AmmoKey;
+  ammoStock: Record<AmmoKey, number>;
   activeAmmoStock: number;
+  onSelectActiveAmmo: (key: AmmoKey) => void;
+  onConsumeAmmo: (key: AmmoKey) => void;
   onOpenTab: (tab: WidTabId) => void;
-  onOpenMenuCommand: () => void;
   onOpenCombat25D: () => void;
-  onEnableLab3D: () => void;
 }
 
 interface InspectionOverlayState {
@@ -111,6 +160,23 @@ const TIME_MODES: { id: ExplorationTimeOfDay; label: string }[] = [
   { id: 'crepusculo', label: 'Crepúsculo' },
   { id: 'noite', label: 'Noite' },
 ];
+
+const QUICK_AMMO_KEYS: readonly { key: AmmoKey; short: string; color: string }[] = [
+  { key: 'obsidiana', short: 'Obsid.', color: '#c084fc' },
+  { key: 'azul', short: 'Azul', color: '#38bdf8' },
+  { key: 'branca', short: 'Branca', color: '#e2e8f0' },
+  { key: 'carmesim', short: 'Carm.', color: '#fb7185' },
+  { key: 'purpura', short: 'Púrp.', color: '#a78bfa' },
+  { key: 'negra', short: 'Negra', color: '#94a3b8' },
+];
+
+const QUICK_PSX_WEAPON_LABELS: Record<PsxWeapon3DId, string> = {
+  revolver_psx_sunavesta: 'Revólver',
+  espingarda_borineya_psx: 'Dupla',
+  espingarda_pump_psx: 'Pump',
+  espada_cripta_psx: 'Espada',
+  adaga_caca_psx: 'Adaga',
+};
 
 function getHotspotActionLabel(hs: ExplorationHotspot, alreadyCollected: boolean): string {
   if (hs.kind === 'navigate') return 'Ir';
@@ -138,6 +204,21 @@ function resolveNpcCanonicalPortrait(npc: ExplorationNpcDef): string | null {
 
 export const Exploration2DView: React.FC<Exploration2DViewProps> = ({
   visible,
+  editMode = false,
+  explorationMode,
+  psxZoneId,
+  onChangePsxZone,
+  psxPaletteId,
+  psxSkyMode,
+  timeOfDay,
+  onChangeTimeOfDay,
+  flashlightOn,
+  onToggleFlashlight,
+  engineProject,
+  onToggleCameraPerspective,
+  muted = false,
+  onCombatHit3D,
+  onEnemyDefeated3D,
   currentRoomId,
   onChangeRoom,
   collectedItemIds,
@@ -151,21 +232,35 @@ export const Exploration2DView: React.FC<Exploration2DViewProps> = ({
   onTransferBagItem,
   gold,
   weaponId,
+  onEquipWeapon,
+  psxWeaponFinishId = 'oxidado',
+  onRestorePartyVitals,
+  onCollectPsxRelic,
+  onOpenInventoryWeapons3D,
   equippedShopItems,
   enePhysiology,
   eneZone,
   spiralQuality,
   activeAmmo,
+  ammoStock,
   activeAmmoStock,
+  onSelectActiveAmmo,
+  onConsumeAmmo,
   onOpenTab,
-  onOpenMenuCommand,
   onOpenCombat25D,
-  onEnableLab3D,
 }) => {
   const room = useMemo(() => getRoomById(currentRoomId), [currentRoomId]);
+  const [psxWeaponId, setPsxWeaponId] = useState<string>(() => {
+    if (APORIA_GITHUB_WEAPONS_SPEC_MAP[weaponId]) return weaponId;
+    const spec = resolvePsx3DModelForWeapon(weaponId);
+    return spec ? spec.weaponId : 'revolver_psx_sunavesta';
+  });
+  const [attackSignal, setAttackSignal] = useState<number>(0);
+  const [warpLandmarkId, setWarpLandmarkId] = useState<string | null>(null);
+  const [activePsxLandmark, setActivePsxLandmark] = useState<PsxLandmark3D | null>(null);
+  const [activeWorldNpc, setActiveWorldNpc] = useState<WorldActorSpawn | null>(null);
+
   const [panPct, setPanPct] = useState<number>(room.defaultPanPct);
-  const [timeOfDay, setTimeOfDay] = useState<ExplorationTimeOfDay>('manha');
-  const [flashlightOn, setFlashlightOn] = useState<boolean>(false);
   const [cursorPct, setCursorPct] = useState<{ x: number; y: number }>({ x: 50, y: 50 });
   const [activeNpcId, setActiveNpcId] = useState<string | null>(null);
   const [inspection, setInspection] = useState<InspectionOverlayState | null>(null);
@@ -177,6 +272,42 @@ export const Exploration2DView: React.FC<Exploration2DViewProps> = ({
   const [contextFocus, setContextFocus] = useState<ContextualFocus>(null);
   // Center viewport switches to Individual Bag view when a character's bag icon is clicked!
   const [openBagCharId, setOpenBagCharId] = useState<string | null>(null);
+
+  const equippedWeaponData = useMemo(
+    () =>
+      APORIA_GITHUB_WEAPONS_MAP[weaponId] ??
+      PSX_3D_WEAPONS_MAP[weaponId] ??
+      RANKED_WEAPONS_MAP[weaponId] ??
+      APORIA_GITHUB_WEAPONS_MAP[psxWeaponId] ??
+      PSX_3D_WEAPONS_MAP[psxWeaponId] ??
+      RANKED_WEAPONS_V58[0],
+    [weaponId, psxWeaponId],
+  );
+  const activePsxWeaponSpec = useMemo(
+    () => resolvePsx3DModelForWeapon(psxWeaponId),
+    [psxWeaponId],
+  );
+  const activeGithubWeaponSpec = APORIA_GITHUB_WEAPONS_SPEC_MAP[psxWeaponId] ?? null;
+  const isFirearmEquipped =
+    activeGithubWeaponSpec?.category === 'firearm' ||
+    activePsxWeaponSpec?.orientationKind === 'revolver' ||
+    activePsxWeaponSpec?.orientationKind === 'shotgun';
+  const spiralMeta =
+    DOUBLE_SPIRAL_QUALITIES.find((s) => s.id === spiralQuality) ?? DOUBLE_SPIRAL_QUALITIES[0];
+  const effectiveAd = Math.round(equippedWeaponData.adBonus * spiralMeta.multiplier);
+  const effectiveAp = Math.round(equippedWeaponData.apBonus * spiralMeta.multiplier);
+  const activeAmmoInfo = AMMO_BALLISTICS[activeAmmo];
+
+  useEffect(() => {
+    if (APORIA_GITHUB_WEAPONS_SPEC_MAP[weaponId]) {
+      setPsxWeaponId(weaponId);
+      return;
+    }
+    const spec = resolvePsx3DModelForWeapon(weaponId);
+    if (spec) {
+      setPsxWeaponId(spec.weaponId);
+    }
+  }, [weaponId]);
 
   const stageRef = useRef<HTMLDivElement | null>(null);
   const panVelocityRef = useRef<number>(0);
@@ -266,8 +397,13 @@ export const Exploration2DView: React.FC<Exploration2DViewProps> = ({
       }
       if (e.code === 'KeyF' && !e.repeat) {
         e.preventDefault();
-        setFlashlightOn((v) => !v);
-      } else if (room.isPanorama && !activeNpcId && !openBagCharId) {
+        onToggleFlashlight();
+      } else if (
+        explorationMode === '2d_classic' &&
+        room.isPanorama &&
+        !activeNpcId &&
+        !openBagCharId
+      ) {
         if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
           setPanPct((p) => clampPanoramaPct(p - 12));
         } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
@@ -277,7 +413,7 @@ export const Exploration2DView: React.FC<Exploration2DViewProps> = ({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [visible, room.isPanorama, activeNpcId, openBagCharId]);
+  }, [visible, explorationMode, room.isPanorama, activeNpcId, openBagCharId, onToggleFlashlight]);
 
   const showToast = useCallback((msg: string) => {
     setToastMsg(msg);
@@ -671,8 +807,270 @@ export const Exploration2DView: React.FC<Exploration2DViewProps> = ({
               onOpenTab={onOpenTab}
               onClose={() => setOpenBagCharId(null)}
             />
+          ) : explorationMode === '3d_psx' ? (
+            /* PALCO DE EXPLORAÇÃO 3D PSX (MAPAS 3D DO REPOSITÓRIO GITHUB) */
+            <div className="relative w-full h-full min-h-0 overflow-hidden bg-[#060a10]">
+              <PsxExploration3D
+                zoneId={psxZoneId}
+                timeOfDay={timeOfDay}
+                paletteId={psxPaletteId}
+                skyMode={psxSkyMode}
+                flashlightOn={flashlightOn}
+                cameraPerspective={engineProject.cameraPerspective}
+                onToggleCameraPerspective={onToggleCameraPerspective}
+                activeCharRecipe={engineProject.characterRecipes[activeCharId]}
+                customProps={engineProject.customProps}
+                customLights={engineProject.customLights}
+                customPortals={engineProject.customPortals}
+                worldActors={engineProject.worldActors}
+                audioSlots={engineProject.audioSlots}
+                muted={muted}
+                equippedWeaponStats={{
+                  ad: Math.max(
+                    1,
+                    (Number.isFinite(effectiveAd) ? effectiveAd : 20) +
+                      (isFirearmEquipped ? activeAmmoInfo.baseAd : 0),
+                  ),
+                  ap: Math.max(
+                    0,
+                    (Number.isFinite(effectiveAp) ? effectiveAp : 0) +
+                      (isFirearmEquipped ? activeAmmoInfo.baseAp : 0),
+                  ),
+                  trueDmg:
+                    isFirearmEquipped && activeAmmo === 'obsidiana' ? 14 : 0,
+                  rangeBlocks: equippedWeaponData.rangeBlocks || 8,
+                  noiseModBlocks: equippedWeaponData.noiseModBlocks || 0,
+                  critChancePct:
+                    10 + Math.round((ROSTER_DB[activeCharId]?.stats.percepcao ?? 5) * 1.5),
+                  critDamagePct: 20,
+                  isFirearm: isFirearmEquipped,
+                }}
+                equippedPsxWeaponId={psxWeaponId}
+                weaponFinishId={psxWeaponFinishId}
+                attackSignal={attackSignal}
+                warpTargetLandmarkId={warpLandmarkId}
+                onClearWarpTarget={() => setWarpLandmarkId(null)}
+                onWeaponAttackTriggered={() => {
+                  if (isFirearmEquipped) {
+                    if (activeAmmoStock > 0) {
+                      onConsumeAmmo(activeAmmo);
+                    } else {
+                      showToast(`Sem munição (${activeAmmoInfo.label}) — forje na aba Munição.`);
+                    }
+                  }
+                }}
+                onCombatHit3D={onCombatHit3D}
+                onEnemyDefeated3D={(actor) => {
+                  onEnemyDefeated3D?.(actor);
+                  showToast(`${actor.name} derrotado! +${actor.goldReward} Ouro & Maestria.`);
+                }}
+                onInteractWorldNpc={(actor) => {
+                  setActiveWorldNpc(actor);
+                }}
+                onTravelCustomPortal={(targetZone, portalLabel) => {
+                  onChangePsxZone(targetZone);
+                  showToast(`Portal "${portalLabel}" → ${PSX_ZONES_MAP[targetZone].name}`);
+                }}
+                onInteractLandmark={(lm) => {
+                  setActivePsxLandmark(lm);
+                }}
+              />
+
+              {/* Modal de Diálogo para NPC 3D colocado pelo Editor da Engine */}
+              {activeWorldNpc ? (
+                <div
+                  data-testid="psx-world-npc-modal"
+                  className="absolute inset-0 z-35 bg-[#04070c]/88 flex items-center justify-center p-4"
+                >
+                  <div className="rpg-window w-full max-w-lg p-5 space-y-3">
+                    <div className="flex items-center justify-between border-b border-white/15 pb-2">
+                      <div>
+                        <h3 className="rpg-label text-[17px]">{activeWorldNpc.name}</h3>
+                        <span className="text-[12px] font-bold text-[#4ce0f5]">
+                          {activeWorldNpc.roleTitle}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        aria-label="Fechar Diálogo 3D"
+                        onClick={() => setActiveWorldNpc(null)}
+                        className="rpg-btn p-1 cursor-pointer"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                    <p className="rpg-text text-[15px] text-[#f0e6d2] leading-relaxed">
+                      {activeWorldNpc.dialogueText ||
+                        '"— Os ventos de Aenara mudam conforme você molda este mundo."'}
+                    </p>
+                    <div className="flex justify-end gap-2 pt-2 border-t border-white/15">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveWorldNpc(null);
+                          onOpenTab('SHOP');
+                        }}
+                        className="rpg-btn px-3 py-1.5 text-[13px] cursor-pointer"
+                      >
+                        Ver Mercador
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setActiveWorldNpc(null)}
+                        className="rpg-nav-btn active px-3.5 py-1.5 text-[13px] cursor-pointer"
+                      >
+                        Continuar
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ) : null}
+
+              {/* Toast discreto de ação dentro da Exploração 3D */}
+              {toastMsg ? (
+                <div className="absolute bottom-14 left-1/2 -translate-x-1/2 z-30 px-4 py-1.5 bg-[#0a1019]/95 border-2 border-[#ebd084] text-[14px] font-bold text-[#f8ecd0] shadow-[0_6px_18px_rgba(0,0,0,0.9)] pointer-events-none">
+                  {toastMsg}
+                </div>
+              ) : null}
+
+              {/* Modal opaco de Inspeção / Ação de Marco 3D PSX */}
+              {activePsxLandmark ? (
+                <div
+                  data-testid="psx-landmark-modal"
+                  className="absolute inset-0 z-35 bg-[#04070c]/88 flex items-center justify-center p-4"
+                >
+                  <div className="rpg-window w-full max-w-lg p-5 space-y-3">
+                    <div className="flex items-center justify-between border-b border-white/15 pb-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Sparkles className="w-4 h-4 text-[#ebd084] shrink-0" />
+                        <h3 className="rpg-label text-[17px] truncate">{activePsxLandmark.label}</h3>
+                      </div>
+                      <button
+                        type="button"
+                        aria-label="Fechar Marco 3D"
+                        onClick={() => setActivePsxLandmark(null)}
+                        className="rpg-btn p-1 cursor-pointer"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                    <p className="rpg-text text-[14px] text-[#ebd084] font-bold">
+                      {activePsxLandmark.summary}
+                    </p>
+                    <p className="rpg-text text-[15px] text-[#e8dec8] leading-relaxed">
+                      {activePsxLandmark.detailBody}
+                    </p>
+                    <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-white/15">
+                      {activePsxLandmark.kind === 'weapon' && activePsxLandmark.grantWeaponId ? (
+                        <>
+                          <button
+                            type="button"
+                            data-testid="psx-modal-equip-weapon"
+                            onClick={() => {
+                              const wId = activePsxLandmark.grantWeaponId!;
+                              setPsxWeaponId(wId);
+                              onEquipWeapon?.(wId);
+                              onCollectPsxRelic?.(
+                                activePsxLandmark.relicItem ?? {
+                                  id: `psx_relic_${activePsxLandmark.id}`,
+                                  name: activePsxLandmark.label,
+                                  weightKg: wId === 'revolver_psx_sunavesta' ? 1.9 : 3.2,
+                                  description: activePsxLandmark.detailBody,
+                                },
+                              );
+                              showToast(`Equipado em 3D e registrado na Bolsa: ${activePsxLandmark.label}`);
+                              setActivePsxLandmark(null);
+                            }}
+                            className="rpg-nav-btn active px-3.5 py-1.5 text-[14px] cursor-pointer"
+                          >
+                            Empunhar Arma 3D
+                          </button>
+                          <button
+                            type="button"
+                            data-testid="psx-modal-inspect-arsenal"
+                            onClick={() => {
+                              const wId = activePsxLandmark.grantWeaponId!;
+                              setActivePsxLandmark(null);
+                              onOpenInventoryWeapons3D?.(wId);
+                            }}
+                            className="rpg-btn px-3.5 py-1.5 text-[14px] cursor-pointer"
+                          >
+                            Inspecionar no Arsenal 3D
+                          </button>
+                        </>
+                      ) : activePsxLandmark.kind === 'shrine' ? (
+                        <button
+                          type="button"
+                          data-testid="psx-modal-shrine-heal"
+                          onClick={() => {
+                            onRestorePartyVitals?.();
+                            showToast('O Santuário restaurou 100% do HP e ENE do grupo.');
+                            setActivePsxLandmark(null);
+                          }}
+                          className="rpg-nav-btn active px-3.5 py-1.5 text-[14px] cursor-pointer"
+                        >
+                          Restaurar HP &amp; ENE do Grupo
+                        </button>
+                      ) : activePsxLandmark.kind === 'portal' && activePsxLandmark.targetZoneId ? (
+                        <button
+                          type="button"
+                          data-testid="psx-modal-travel-zone"
+                          onClick={() => {
+                            const nextZone = activePsxLandmark.targetZoneId!;
+                            onChangePsxZone(nextZone);
+                            setActivePsxLandmark(null);
+                            showToast(`Viajando para ${PSX_ZONES_MAP[nextZone].name}...`);
+                          }}
+                          className="rpg-nav-btn active px-3.5 py-1.5 text-[14px] cursor-pointer"
+                        >
+                          Viajar para {PSX_ZONES_MAP[activePsxLandmark.targetZoneId].name}
+                        </button>
+                      ) : activePsxLandmark.kind === 'combat' ? (
+                        <button
+                          type="button"
+                          data-testid="psx-modal-start-combat"
+                          onClick={() => {
+                            setActivePsxLandmark(null);
+                            onOpenCombat25D();
+                          }}
+                          className="rpg-nav-btn active px-3.5 py-1.5 text-[14px] cursor-pointer"
+                        >
+                          Iniciar Combate Tático
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onCollectPsxRelic?.(
+                              activePsxLandmark.relicItem ?? {
+                                id: `psx_note_${activePsxLandmark.id}`,
+                                name: `Registro: ${activePsxLandmark.label}`,
+                                weightKg: 0.1,
+                                description: activePsxLandmark.detailBody,
+                              },
+                            );
+                            showToast(`Anotação arquivada na Bolsa de ${activeCharacterName.split(' ')[0]}.`);
+                            setActivePsxLandmark(null);
+                          }}
+                          className="rpg-nav-btn active px-3.5 py-1.5 text-[14px] cursor-pointer"
+                        >
+                          Registrar na Bolsa
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setActivePsxLandmark(null)}
+                        className="rpg-btn px-3.5 py-1.5 text-[14px] cursor-pointer"
+                      >
+                        Continuar Exploração
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ) : null}
+            </div>
           ) : (
-            /* PALCO DE EXPLORAÇÃO PANORÂMICA 2D */
+            /* PALCO DE EXPLORAÇÃO PANORÂMICA 2D (MODO CLÁSSICO OPCIONAL) */
             <div
               ref={stageRef}
               data-testid="exploration-2d-stage"
@@ -833,7 +1231,7 @@ export const Exploration2DView: React.FC<Exploration2DViewProps> = ({
                     <button
                       type="button"
                       data-testid="dark-overlay-turn-on-flashlight"
-                      onClick={() => setFlashlightOn(true)}
+                      onClick={onToggleFlashlight}
                       className="rpg-nav-btn active px-4 py-1.5 inline-flex items-center gap-2"
                     >
                       <Flashlight className="w-4 h-4 text-[#ebd084]" />
@@ -878,19 +1276,21 @@ export const Exploration2DView: React.FC<Exploration2DViewProps> = ({
                     const isFocused = contextFocus?.kind === 'npc' && contextFocus.npc.id === npc.id;
                     return (
                       <div key={npc.id} className="group relative flex flex-col items-center gap-1">
-                        <button
-                          type="button"
-                          title={`Trocar Arte / Vídeo de ${npc.name}`}
-                          aria-label={`Trocar Arte ou Vídeo de ${npc.name}`}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            pendingUploadNpcIdRef.current = npc.id;
-                            npcQuickUploadInputRef.current?.click();
-                          }}
-                          className="opacity-0 group-hover:opacity-100 focus:opacity-100 absolute -top-1 -right-1 z-30 w-5 h-5 bg-[#132030] border border-[#ebd084] text-[#ebd084] flex items-center justify-center cursor-pointer"
-                        >
-                          <ImagePlus className="w-3 h-3" />
-                        </button>
+                        {editMode ? (
+                          <button
+                            type="button"
+                            title={`Trocar Arte / Vídeo de ${npc.name}`}
+                            aria-label={`Trocar Arte ou Vídeo de ${npc.name}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              pendingUploadNpcIdRef.current = npc.id;
+                              npcQuickUploadInputRef.current?.click();
+                            }}
+                            className="opacity-0 group-hover:opacity-100 focus:opacity-100 absolute -top-1 -right-1 z-30 w-5 h-5 bg-[#132030] border border-[#ebd084] text-[#ebd084] flex items-center justify-center cursor-pointer"
+                          >
+                            <ImagePlus className="w-3 h-3" />
+                          </button>
+                        ) : null}
                         <button
                           type="button"
                           data-testid={`scene-npc-${npc.id}`}
@@ -1108,268 +1508,510 @@ export const Exploration2DView: React.FC<Exploration2DViewProps> = ({
       </div>
 
       {/* =====================================================================
-          PAINEL INFERIOR CRPG (ESTILO WIZARDRY 8 ADAPTADO PARA EXPLORAÇÃO):
-          ESQUERDA: Locomoção & Ambiente | CENTRO: Ações da Cena & Crônica | DIREITA: Expedição
+          PAINEL INFERIOR CRPG LIMPO (ESTILO WIZARDRY 8):
+          - EM MODO 3D: ESQUERDA (Arma Empunhada) | CENTRO (Atributos Reais & Munição) | DIREITA (Expedição)
+          - EM MODO 2D: Locomoção Clássica Rosewood / Sunavesta
       ====================================================================== */}
-      <footer
-        data-testid="crpg-bottom-deck"
-        className="rpg-window shrink-0 p-2 grid grid-cols-1 lg:grid-cols-[344px_minmax(0,1fr)_284px] gap-2.5 items-stretch"
-      >
-        {/* MÓDULO ESQUERDO: LOCOMOÇÃO PELO CENÁRIO & AMBIENTE */}
-        <div className="flex flex-col justify-between gap-1.5 min-w-0 overflow-hidden lg:border-r lg:border-white/15 lg:pr-2.5">
-          <div className="flex items-center justify-between gap-1 min-w-0">
-            <div className="flex items-center gap-1 shrink-0">
+      {explorationMode === '3d_psx' ? (
+        <footer
+          data-testid="crpg-bottom-deck"
+          className="rpg-window shrink-0 px-2.5 py-2 grid grid-cols-1 lg:grid-cols-[312px_minmax(0,1fr)_268px] gap-2.5 items-stretch"
+        >
+          {/* MÓDULO ESQUERDO: ARMA EMPUNHADA NO MOMENTO */}
+          <div
+            data-testid="equipped-weapon-hud-panel"
+            className="flex flex-col justify-between gap-1.5 min-w-0 lg:border-r lg:border-white/15 lg:pr-2.5"
+          >
+            <div className="flex items-start justify-between gap-2 min-w-0">
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#ebd084]">
+                    Arma Empunhada
+                  </span>
+                  <span className="text-[11px] font-bold px-1 bg-[#131d2c] border border-[#6e8191] text-[#dce6f0]">
+                    {equippedWeaponData.tier}
+                  </span>
+                  <span className="text-[11px] font-bold text-[#9eb4c7] truncate">
+                    {spiralMeta.label}
+                  </span>
+                </div>
+                <div
+                  data-testid="equipped-weapon-hud-name"
+                  className="rpg-value text-[15px] leading-tight truncate mt-0.5"
+                >
+                  {equippedWeaponData.name}
+                </div>
+              </div>
               <button
                 type="button"
-                data-testid="region-btn-rosewood"
-                onClick={() => switchRegion('rosewood')}
-                className={`rpg-nav-btn px-2 py-1 text-[14px] ${
-                  room.regionId === 'rosewood' ? 'active' : ''
-                }`}
+                data-testid="open-psx-weapon-3d-btn"
+                onClick={() => onOpenInventoryWeapons3D?.(psxWeaponId)}
+                title="Inspecionar Arma 3D no Inventário"
+                className="rpg-btn px-2 py-1 text-[12px] shrink-0 flex items-center gap-1 cursor-pointer"
               >
-                Rosewood
-              </button>
-              <button
-                type="button"
-                data-testid="region-btn-sunavesta"
-                onClick={() => switchRegion('sunavesta')}
-                className={`rpg-nav-btn px-2 py-1 text-[14px] ${
-                  room.regionId === 'sunavesta' ? 'active' : ''
-                }`}
-              >
-                Sunavesta
+                <Box className="w-3.5 h-3.5 text-[#ebd084]" />
+                <span>3D</span>
               </button>
             </div>
 
-            <div className="flex items-center gap-1 shrink-0">
-              {TIME_MODES.map((t) => {
-                const active = timeOfDay === t.id;
+            {/* Troca Rápida das 5 Armas 3D PSX na Mão */}
+            <div className="grid grid-cols-5 gap-1">
+              {PSX_3D_RANKED_WEAPONS.map((w) => {
+                const wId = w.id as PsxWeapon3DId;
+                const active = psxWeaponId === wId;
                 return (
                   <button
-                    key={t.id}
+                    key={wId}
                     type="button"
-                    data-testid={`time-btn-${t.id}`}
-                    title={t.label}
-                    aria-label={t.label}
-                    aria-pressed={active}
-                    onClick={() => setTimeOfDay(t.id)}
-                    className={`w-7 h-7 flex items-center justify-center border cursor-pointer ${
+                    data-testid={`hud-quick-weapon-${wId}`}
+                    onClick={() => {
+                      setPsxWeaponId(wId);
+                      onEquipWeapon?.(wId);
+                    }}
+                    className={`px-0.5 py-1 border text-[11px] font-bold whitespace-nowrap cursor-pointer ${
                       active
-                        ? 'bg-[#254473] border-[#ebd084] text-[#ebd084]'
-                        : 'bg-[#121a28] border-[#526577] text-[#b9cadb] hover:border-[#ebd084]'
+                        ? 'bg-[#254473] border-[#ebd084] text-white'
+                        : 'bg-[#101824] border-[#526577] text-[#c7d6e6] hover:border-[#ebd084]'
                     }`}
+                    title={w.name}
                   >
-                    {t.id === 'manha' ? (
-                      <Sun className="w-3.5 h-3.5" />
-                    ) : t.id === 'crepusculo' ? (
-                      <Sunset className="w-3.5 h-3.5" />
-                    ) : (
-                      <Moon className="w-3.5 h-3.5" />
-                    )}
+                    {QUICK_PSX_WEAPON_LABELS[wId]}
                   </button>
                 );
               })}
+            </div>
+          </div>
+
+          {/* MÓDULO CENTRAL: ATRIBUTOS REAIS DA ARMA & MUNIÇÃO ATIVA */}
+          <div
+            data-testid="weapon-stats-ammo-deck"
+            className="flex flex-col justify-between gap-1.5 min-w-0"
+          >
+            {/* Linha 1: Atributos Matemáticos Reais da Arma Empunhada */}
+            <div className="grid grid-cols-5 gap-1.5 bg-[#0c131e] border border-white/15 px-2 py-1 text-center">
+              <div>
+                <span className="block text-[10px] font-bold uppercase text-[#ebd084] leading-none">
+                  Dano AD
+                </span>
+                <strong className="text-[14px] font-bold text-white tabular-nums">
+                  +{effectiveAd}
+                </strong>
+              </div>
+              <div>
+                <span className="block text-[10px] font-bold uppercase text-[#4ce0f5] leading-none">
+                  Dano AP
+                </span>
+                <strong className="text-[14px] font-bold text-white tabular-nums">
+                  +{effectiveAp}
+                </strong>
+              </div>
+              <div>
+                <span className="block text-[10px] font-bold uppercase text-[#ebd084] leading-none">
+                  Alcance
+                </span>
+                <strong className="text-[14px] font-bold text-white tabular-nums">
+                  {equippedWeaponData.rangeBlocks} Bl
+                </strong>
+              </div>
+              <div>
+                <span className="block text-[10px] font-bold uppercase text-[#ebd084] leading-none">
+                  Peso / ENE
+                </span>
+                <strong className="text-[14px] font-bold text-white tabular-nums">
+                  {equippedWeaponData.weightKg}kg
+                  {equippedWeaponData.eneWeightKg > 0 ? `/${equippedWeaponData.eneWeightKg}` : ''}
+                </strong>
+              </div>
+              <div>
+                <span className="block text-[10px] font-bold uppercase text-[#ebd084] leading-none">
+                  Ruído
+                </span>
+                <strong
+                  data-testid="hud-weapon-noise-value"
+                  className="text-[14px] font-bold text-white tabular-nums"
+                >
+                  {equippedWeaponData.noiseModBlocks > 0
+                    ? `+${equippedWeaponData.noiseModBlocks} Bl`
+                    : 'Silenc.'}
+                </strong>
+              </div>
+            </div>
+
+            {/* Linha 2: Munição Ativa, Estoque Real & Botão de Disparo/Golpe */}
+            <div className="flex items-center justify-between gap-2 min-w-0">
+              <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-x-auto">
+                <span className="text-[11px] font-bold text-[#ebd084] uppercase shrink-0">
+                  Munição:
+                </span>
+                <span
+                  data-testid="hud-active-ammo-readout"
+                  className="text-[12px] font-bold text-white whitespace-nowrap shrink-0 tabular-nums"
+                >
+                  {activeAmmoInfo.label.replace(/^Cartucho\s+/i, '')} (x{activeAmmoStock})
+                </span>
+                <div className="flex items-center gap-1 shrink-0">
+                  {QUICK_AMMO_KEYS.map((item) => {
+                    const selected = activeAmmo === item.key;
+                    const count = ammoStock[item.key] ?? 0;
+                    return (
+                      <button
+                        key={item.key}
+                        type="button"
+                        data-testid={`hud-ammo-btn-${item.key}`}
+                        onClick={() => onSelectActiveAmmo(item.key)}
+                        title={`${AMMO_BALLISTICS[item.key].label}: ${count} disponíveis`}
+                        className={`px-1.5 py-0.5 border text-[11px] font-bold flex items-center gap-1 whitespace-nowrap cursor-pointer ${
+                          selected
+                            ? 'bg-[#254473] border-[#ebd084] text-white'
+                            : 'bg-[#101824] border-[#526577] text-[#b8c7d6] hover:border-[#ebd084]'
+                        }`}
+                      >
+                        <span
+                          className="w-2 h-2 inline-block shrink-0"
+                          style={{ backgroundColor: item.color }}
+                        />
+                        <span>{item.short}</span>
+                        <span className="text-[#ebd084] tabular-nums">{count}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                data-testid="psx-fire-weapon-btn"
+                onClick={() => {
+                  if (isFirearmEquipped) {
+                    if (activeAmmoStock > 0) {
+                      onConsumeAmmo(activeAmmo);
+                      setAttackSignal((n) => n + 1);
+                    } else {
+                      showToast(`Sem munição (${activeAmmoInfo.label}) — forje na aba Munição.`);
+                    }
+                  } else {
+                    setAttackSignal((n) => n + 1);
+                  }
+                }}
+                className="rpg-nav-btn active px-3 py-1 text-[13px] whitespace-nowrap flex items-center gap-1.5 shrink-0 cursor-pointer"
+              >
+                <Crosshair className="w-3.5 h-3.5 text-[#ebd084]" />
+                <span>{isFirearmEquipped ? 'Disparar' : 'Golpear'}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* MÓDULO DIREITO: ZONA 3D, CÂMERA 1ª/3ª PESSOA & EXPEDIÇÃO */}
+          <div className="flex flex-col justify-between gap-1.5 lg:border-l lg:border-white/15 lg:pl-2.5">
+            <div className="flex items-center gap-1">
+              <select
+                data-testid="psx-zone-selector"
+                aria-label="Selecionar Mapa 3D"
+                value={psxZoneId}
+                onChange={(e) => {
+                  setOpenBagCharId(null);
+                  setActivePsxLandmark(null);
+                  setActiveWorldNpc(null);
+                  onChangePsxZone(e.target.value as PsxZoneId);
+                }}
+                className="flex-1 min-w-0 bg-[#0d1420] border-2 border-[#6e8191] text-white font-bold text-[13px] px-1.5 py-1 cursor-pointer"
+              >
+                {PSX_EXPLORATION_ZONES.map((z) => (
+                  <option key={z.id} value={z.id}>
+                    {z.name}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                data-testid="toggle-camera-perspective-btn"
+                onClick={onToggleCameraPerspective}
+                title="Alternar Câmera 1ª / 3ª Pessoa [V]"
+                className={`rpg-nav-btn px-2 py-1 text-[12px] font-bold whitespace-nowrap shrink-0 cursor-pointer ${
+                  engineProject.cameraPerspective === 'third_person' ? 'active' : ''
+                }`}
+              >
+                {engineProject.cameraPerspective === 'third_person' ? '3ª [V]' : '1ª [V]'}
+              </button>
+            </div>
+
+            <div className="grid grid-cols-4 gap-1">
+              <button
+                type="button"
+                data-testid="pocket-inventory-shortcut"
+                onClick={() =>
+                  setOpenBagCharId((curr) => (curr === activeCharId ? null : activeCharId))
+                }
+                title={openBagCharId ? 'Fechar Bolsa' : 'Abrir Bolsa'}
+                className={`rpg-nav-btn py-1 px-1 text-[12px] flex items-center justify-center whitespace-nowrap cursor-pointer ${
+                  openBagCharId ? 'active' : ''
+                }`}
+              >
+                Bolsa
+              </button>
+
+              <button
+                type="button"
+                data-testid="open-combat-25d-btn"
+                onClick={onOpenCombat25D}
+                title="Combate Tático 2.5D"
+                className="rpg-nav-btn py-1 px-1 text-[12px] flex items-center justify-center whitespace-nowrap border-[#d97706] cursor-pointer"
+              >
+                Luta
+              </button>
+
               <button
                 type="button"
                 data-testid="toggle-flashlight-2d-btn"
                 title={`Lanterna [F]: ${flashlightOn ? 'Ligada' : 'Desligada'}`}
-                onClick={() => setFlashlightOn((v) => !v)}
-                className={`h-7 px-1.5 border text-[13px] font-bold flex items-center gap-0.5 cursor-pointer ${
-                  flashlightOn
-                    ? 'bg-[#b4731a] border-[#fef08a] text-white'
-                    : 'bg-[#121a28] border-[#526577] text-[#dce6f0]'
+                onClick={onToggleFlashlight}
+                className={`rpg-btn py-1 px-1 text-[12px] flex items-center justify-center whitespace-nowrap cursor-pointer ${
+                  flashlightOn ? 'active text-[#fef08a]' : ''
                 }`}
               >
-                {flashlightOn ? (
-                  <Flashlight className="w-3.5 h-3.5" />
-                ) : (
-                  <FlashlightOff className="w-3.5 h-3.5" />
-                )}
-                <span>F</span>
+                Luz [F]
+              </button>
+
+              <button
+                type="button"
+                data-testid="explore-open-studio-btn"
+                title="Abrir Oficina & Engine 3D (Personagens, Mapas, NPCs & JSON)"
+                onClick={() => onOpenTab('STUDIO')}
+                className="rpg-btn py-1 px-1 text-[12px] flex items-center justify-center whitespace-nowrap cursor-pointer"
+              >
+                Engine
               </button>
             </div>
           </div>
+        </footer>
+      ) : (
+        /* PAINEL INFERIOR DO MODO 2D CLÁSSICO (ROSEWOOD / SUNAVESTA) */
+        <footer
+          data-testid="crpg-bottom-deck"
+          className="rpg-window shrink-0 p-2 grid grid-cols-1 lg:grid-cols-[344px_minmax(0,1fr)_258px] gap-2.5 items-stretch"
+        >
+          <div className="flex flex-col justify-between gap-1.5 min-w-0 lg:border-r lg:border-white/15 lg:pr-2.5">
+            <div className="flex items-center justify-between gap-1">
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  data-testid="region-btn-rosewood"
+                  onClick={() => switchRegion('rosewood')}
+                  className={`rpg-btn px-2 py-0.5 text-[12px] cursor-pointer ${
+                    room.regionId === 'rosewood' ? 'active' : ''
+                  }`}
+                >
+                  Rosewood
+                </button>
+                <button
+                  type="button"
+                  data-testid="region-btn-sunavesta"
+                  onClick={() => switchRegion('sunavesta')}
+                  className={`rpg-btn px-2 py-0.5 text-[12px] cursor-pointer ${
+                    room.regionId === 'sunavesta' ? 'active' : ''
+                  }`}
+                >
+                  Sunavesta
+                </button>
+              </div>
+              <div className="flex items-center gap-1">
+                {TIME_MODES.map((t) => {
+                  const active = timeOfDay === t.id;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      data-testid={`time-btn-${t.id}`}
+                      title={t.label}
+                      aria-label={t.label}
+                      aria-pressed={active}
+                      onClick={() => onChangeTimeOfDay(t.id)}
+                      className={`w-7 h-7 flex items-center justify-center border cursor-pointer ${
+                        active
+                          ? 'bg-[#254473] border-[#ebd084] text-[#ebd084]'
+                          : 'bg-[#121a28] border-[#526577] text-[#b9cadb] hover:border-[#ebd084]'
+                      }`}
+                    >
+                      {t.id === 'manha' ? (
+                        <Sun className="w-3.5 h-3.5" />
+                      ) : t.id === 'crepusculo' ? (
+                        <Sunset className="w-3.5 h-3.5" />
+                      ) : (
+                        <Moon className="w-3.5 h-3.5" />
+                      )}
+                    </button>
+                  );
+                })}
+                <button
+                  type="button"
+                  data-testid="toggle-flashlight-2d-btn"
+                  title={`Lanterna [F]: ${flashlightOn ? 'Ligada' : 'Desligada'}`}
+                  onClick={onToggleFlashlight}
+                  className={`h-7 px-1.5 border text-[13px] font-bold flex items-center gap-0.5 cursor-pointer ${
+                    flashlightOn
+                      ? 'bg-[#b4731a] border-[#fef08a] text-white'
+                      : 'bg-[#121a28] border-[#526577] text-[#dce6f0]'
+                  }`}
+                >
+                  {flashlightOn ? (
+                    <Flashlight className="w-3.5 h-3.5" />
+                  ) : (
+                    <FlashlightOff className="w-3.5 h-3.5" />
+                  )}
+                  <span>F</span>
+                </button>
+              </div>
+            </div>
 
-          {/* Seletor de Cômodo + Botões Diretos de Passagem */}
-          <div className="space-y-1.5">
-            <select
-              data-testid="room-selector"
-              aria-label="Locomoção: Selecionar Cômodo"
-              value={room.id}
-              onChange={(e) => {
-                setOpenBagCharId(null);
-                onChangeRoom(e.target.value);
-              }}
-              className="w-full bg-[#0d1420] border-2 border-[#6e8191] text-white font-bold text-[14px] px-2.5 py-1 cursor-pointer"
-            >
-              {regionRooms.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.name}
-                </option>
-              ))}
-            </select>
-
-            <div className="flex items-center gap-1.5 overflow-x-auto">
-              {roomExits.length > 0 ? (
-                roomExits.slice(0, 2).map((exit) => (
-                  <button
-                    key={exit.id}
-                    type="button"
-                    onClick={() => handleHotspotClick(exit)}
-                    className="rpg-btn px-2 py-1 text-[14px] flex items-center gap-1 truncate flex-1 justify-center"
-                  >
-                    <DoorOpen className="w-3.5 h-3.5 text-[#ebd084] shrink-0" />
-                    <span className="truncate">{exit.label.split('—')[0].trim()}</span>
-                  </button>
-                ))
-              ) : (
-                <span className="rpg-text text-[14px] text-[#9eb4c7]">
-                  Use o seletor acima para mudar de local.
-                </span>
-              )}
+            <div className="flex items-center gap-1.5">
+              <select
+                data-testid="room-selector"
+                aria-label="Locomoção: Selecionar Cômodo"
+                value={room.id}
+                onChange={(e) => {
+                  setOpenBagCharId(null);
+                  onChangeRoom(e.target.value);
+                }}
+                className="flex-1 min-w-0 bg-[#0d1420] border-2 border-[#6e8191] text-white font-bold text-[13px] px-1.5 py-0.5 cursor-pointer"
+              >
+                {regionRooms.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.name}
+                  </option>
+                ))}
+              </select>
+              {roomExits[0] ? (
+                <button
+                  type="button"
+                  onClick={() => handleHotspotClick(roomExits[0])}
+                  className="rpg-btn px-2 py-0.5 text-[12px] flex items-center gap-1 shrink-0 cursor-pointer"
+                >
+                  <DoorOpen className="w-3.5 h-3.5 text-[#ebd084]" />
+                  <span>{roomExits[0].label.split('—')[0].trim()}</span>
+                </button>
+              ) : null}
             </div>
           </div>
-        </div>
 
-        {/* MÓDULO CENTRAL: AÇÕES DA CENA & CRÔNICA (ESTILO CONSOLE WIZARDRY) */}
-        <div
-          data-testid="exploration-context-box"
-          className="flex flex-col justify-between gap-1.5 min-w-0"
-        >
-          <div className="flex items-baseline justify-between gap-2 border-b border-white/15 pb-1">
-            <span className="rpg-label text-[15px] truncate">
-              {openBagCharId
-                ? `BOLSA INDIVIDUAL · ${ROSTER_DB[openBagCharId]?.name.toUpperCase()}`
-                : contextFocus?.kind === 'hotspot'
-                  ? contextFocus.hotspot.label
-                  : contextFocus?.kind === 'npc'
-                    ? `Conversar com ${contextFocus.npc.name}`
-                    : `${room.name} — ${room.bookRef}`}
-            </span>
-            <span className="text-[14px] font-bold text-[#9eb4c7] shrink-0">
-              Ativo: {activeCharacterName.split(' ')[0]}
-            </span>
+          <div
+            data-testid="exploration-context-box"
+            className="flex flex-col justify-between gap-1.5 min-w-0"
+          >
+            <div className="flex items-baseline justify-between gap-2 border-b border-white/15 pb-1">
+              <span className="rpg-label text-[15px] truncate">
+                {openBagCharId
+                  ? `BOLSA INDIVIDUAL · ${ROSTER_DB[openBagCharId]?.name.toUpperCase()}`
+                  : contextFocus?.kind === 'hotspot'
+                    ? contextFocus.hotspot.label
+                    : contextFocus?.kind === 'npc'
+                      ? `Conversar com ${contextFocus.npc.name}`
+                      : `${room.name} — ${room.bookRef}`}
+              </span>
+              <span className="text-[13px] font-bold text-[#9eb4c7] shrink-0">
+                Ativo: {activeCharacterName.split(' ')[0]}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1 pt-0.5 max-h-[54px] overflow-y-auto">
+              {visibleHotspots.map((hs) => {
+                const collected = Boolean(hs.itemId && collectedItemIds.includes(hs.itemId));
+                return (
+                  <button
+                    key={hs.id}
+                    type="button"
+                    onMouseEnter={() => setContextFocus({ kind: 'hotspot', hotspot: hs })}
+                    onClick={() => handleHotspotClick(hs)}
+                    className="rpg-btn px-2 py-0.5 text-[13px] whitespace-nowrap flex items-center gap-1 cursor-pointer"
+                  >
+                    <span className="text-[#ebd084]">{getHotspotActionLabel(hs, collected)}:</span>
+                    <span>{hs.label.split('—')[0].trim()}</span>
+                  </button>
+                );
+              })}
+              {!isPitchDark &&
+                roomNpcs.map((npc) => (
+                  <button
+                    key={npc.id}
+                    type="button"
+                    onMouseEnter={() => setContextFocus({ kind: 'npc', npc })}
+                    onClick={() => setActiveNpcId(npc.id)}
+                    className="rpg-nav-btn px-2 py-0.5 text-[13px] whitespace-nowrap flex items-center gap-1 cursor-pointer"
+                  >
+                    <MessageSquare className="w-3.5 h-3.5 text-[#ebd084]" />
+                    <span>{npc.name}</span>
+                  </button>
+                ))}
+            </div>
           </div>
 
-          <p className="rpg-text text-[14px] text-[#dce6f0] line-clamp-1 leading-snug">
-            {openBagCharId
-              ? 'Selecione slots nas abas I, II ou III para usar consumíveis, conferir peso real ou transferir itens entre personagens.'
-              : contextFocus?.kind === 'hotspot'
-                ? contextFocus.hotspot.sublabel ?? contextFocus.hotspot.inspectBody ?? room.description
-                : contextFocus?.kind === 'npc'
-                  ? contextFocus.npc.title
-                  : room.description}
-          </p>
+          <div className="grid grid-cols-2 gap-1.5 lg:border-l lg:border-white/15 lg:pl-2.5 content-center">
+            <button
+              type="button"
+              data-testid="pocket-inventory-shortcut"
+              onClick={() =>
+                setOpenBagCharId((curr) => (curr === activeCharId ? null : activeCharId))
+              }
+              className={`rpg-nav-btn py-1.5 px-2 text-[13px] flex items-center justify-center gap-1.5 cursor-pointer ${
+                openBagCharId ? 'active' : ''
+              }`}
+            >
+              <Backpack className="w-4 h-4 text-[#ebd084] shrink-0" />
+              <span className="truncate">{openBagCharId ? 'Fechar Bolsa' : 'Bolsa'}</span>
+            </button>
 
-          {/* Lista Rápida de Interações da Sala (Hotspots + NPCs sem corte lateral) */}
-          <div className="flex flex-wrap items-center gap-1 pt-0.5 max-h-[54px] overflow-y-auto">
-            {visibleHotspots.map((hs) => {
-              const collected = Boolean(hs.itemId && collectedItemIds.includes(hs.itemId));
-              return (
+            <button
+              type="button"
+              data-testid="open-combat-25d-btn"
+              onClick={onOpenCombat25D}
+              className="rpg-nav-btn py-1.5 px-2 text-[13px] flex items-center justify-center gap-1.5 border-[#d97706] cursor-pointer"
+            >
+              <Swords className="w-4 h-4 text-[#fbbf24] shrink-0" />
+              <span>Combate</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onOpenTab('STUDIO')}
+              className="rpg-btn py-1.5 px-2 text-[13px] flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <Wrench className="w-4 h-4 text-[#ebd084] shrink-0" />
+              <span>Oficina</span>
+            </button>
+
+            {editMode ? (
+              customRoomMedia ? (
                 <button
-                  key={hs.id}
                   type="button"
-                  onMouseEnter={() => setContextFocus({ kind: 'hotspot', hotspot: hs })}
-                  onClick={() => handleHotspotClick(hs)}
-                  className="rpg-btn px-2 py-0.5 text-[14px] whitespace-nowrap flex items-center gap-1"
+                  onClick={() => void handleResetMediaKey(roomMediaKey, room.name)}
+                  className="rpg-btn py-1.5 px-2 text-[13px] flex items-center justify-center gap-1.5 text-[#fda4af] cursor-pointer"
                 >
-                  <span className="text-[#ebd084]">{getHotspotActionLabel(hs, collected)}:</span>
-                  <span>{hs.label.split('—')[0].trim()}</span>
+                  <RotateCcw className="w-4 h-4 shrink-0" />
+                  <span>Padrão</span>
                 </button>
-              );
-            })}
-            {!isPitchDark &&
-              roomNpcs.map((npc) => (
+              ) : (
                 <button
-                  key={npc.id}
                   type="button"
-                  onMouseEnter={() => setContextFocus({ kind: 'npc', npc })}
-                  onClick={() => setActiveNpcId(npc.id)}
-                  className="rpg-nav-btn px-2 py-0.5 text-[14px] whitespace-nowrap flex items-center gap-1"
+                  data-testid="upload-room-media-btn"
+                  onClick={() => roomUploadInputRef.current?.click()}
+                  className="rpg-btn py-1.5 px-2 text-[13px] flex items-center justify-center gap-1.5 cursor-pointer"
                 >
-                  <MessageSquare className="w-3.5 h-3.5 text-[#ebd084]" />
-                  <span>{npc.name}</span>
+                  <ImagePlus className="w-4 h-4 text-[#ebd084] shrink-0" />
+                  <span>Arte</span>
                 </button>
-              ))}
+              )
+            ) : (
+              <button
+                type="button"
+                onClick={() => onOpenTab('MAP')}
+                className="rpg-btn py-1.5 px-2 text-[13px] flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <Compass className="w-4 h-4 text-[#7dd3fc] shrink-0" />
+                <span>Atlas</span>
+              </button>
+            )}
           </div>
-        </div>
-
-        {/* MÓDULO DIREITO: AÇÕES DE EXPEDIÇÃO, BOLSA, COMBATE & MODOS */}
-        <div className="grid grid-cols-2 gap-1.5 lg:border-l lg:border-white/15 lg:pl-3 content-center">
-          <button
-            type="button"
-            data-testid="pocket-inventory-shortcut"
-            onClick={() =>
-              setOpenBagCharId((curr) => (curr === activeCharId ? null : activeCharId))
-            }
-            className={`rpg-nav-btn py-1.5 px-2 text-[14px] flex items-center justify-center gap-1.5 ${
-              openBagCharId ? 'active' : ''
-            }`}
-          >
-            <Backpack className="w-4 h-4 text-[#ebd084] shrink-0" />
-            <span className="truncate">{openBagCharId ? 'Fechar Bolsa' : 'Abrir Bolsa'}</span>
-          </button>
-
-          <button
-            type="button"
-            data-testid="open-combat-25d-btn"
-            onClick={onOpenCombat25D}
-            className="rpg-nav-btn py-1.5 px-2 text-[14px] flex items-center justify-center gap-1.5 border-[#d97706]"
-          >
-            <Swords className="w-4 h-4 text-[#fbbf24] shrink-0" />
-            <span>Combate</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onOpenMenuCommand}
-            className="rpg-btn py-1.5 px-2 text-[14px] flex items-center justify-center gap-1.5"
-          >
-            <MenuIcon className="w-4 h-4 text-[#ebd084] shrink-0" />
-            <span>Menu</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onOpenTab('MAP')}
-            className="rpg-btn py-1.5 px-2 text-[14px] flex items-center justify-center gap-1.5"
-          >
-            <MapIcon className="w-4 h-4 text-[#7dd3fc] shrink-0" />
-            <span>Atlas</span>
-          </button>
-
-          <button
-            type="button"
-            data-testid="upload-room-media-btn"
-            onClick={() => roomUploadInputRef.current?.click()}
-            className="rpg-btn py-1.5 px-2 text-[14px] flex items-center justify-center gap-1.5"
-          >
-            <ImagePlus className="w-4 h-4 text-[#ebd084] shrink-0" />
-            <span>Arte</span>
-          </button>
-
-          {customRoomMedia ? (
-            <button
-              type="button"
-              onClick={() => void handleResetMediaKey(roomMediaKey, room.name)}
-              className="rpg-btn py-1.5 px-2 text-[14px] flex items-center justify-center gap-1.5 text-[#fda4af]"
-            >
-              <RotateCcw className="w-4 h-4 shrink-0" />
-              <span>Padrão</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              data-testid="enable-lab-3d-btn"
-              onClick={onEnableLab3D}
-              className="rpg-btn py-1.5 px-2 text-[14px] flex items-center justify-center gap-1.5"
-            >
-              <FlaskConical className="w-4 h-4 text-[#38bdf8] shrink-0" />
-              <span>Lab 3D</span>
-            </button>
-          )}
-        </div>
-      </footer>
+        </footer>
+      )}
 
       {/* Visual Novel 2D NPC Dialogue Overlay */}
       {activeNpc ? (

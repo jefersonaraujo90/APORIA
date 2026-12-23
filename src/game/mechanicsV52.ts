@@ -10,6 +10,7 @@ import {
   type EneZoneId,
   type SpiralQuality,
 } from '../data/widDatabase';
+import { PSX_3D_RANKED_WEAPONS } from '../data/psxAssets';
 import {
   ARMOR_GRADES_V58,
   RANKED_ITEMS_V58,
@@ -262,7 +263,7 @@ export interface EquipmentItemStats {
 
 export const WEAPON_WEIGHT_TABLE: Record<string, { weightKg: number; adBonus: number; noiseModBlocks: number }> = {
   ...Object.fromEntries(
-    RANKED_WEAPONS_V58.map((w) => [
+    [...RANKED_WEAPONS_V58, ...PSX_3D_RANKED_WEAPONS].map((w) => [
       w.id,
       { weightKg: w.weightKg, adBonus: w.adBonus, noiseModBlocks: w.noiseModBlocks },
     ]),
